@@ -41,7 +41,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   async function device(name, opts = {}) {
     const ctx = await browser.newContext({viewport: {width: 390, height: 780}, colorScheme: opts.dark ? "dark" : "light"});
     await ctx.routeWebSocket(/.*/, relay);
-    await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700}; });
+    await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700}; });
     const p = await ctx.newPage(); p.name = name;
     p.on("pageerror", e => errs.push(name + ": " + e.message)); p.on("console", m => { if (m.type() === "error") errs.push(name + ": " + m.text()); });
     await p.goto(URL0); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3, null, {timeout: 10000});
@@ -57,11 +57,12 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
 
   const A = await device("A"), B = await device("B");
   check("3つの中継につながる（すべて試験の中のまね。本物の中継へは0本）", realSockets === 0 && sockets >= 6);
-  check("最初の画面：遅れの説明がはっきり出ている", /どちらもこの画面を開いているときだけ/.test(await A.textContent("#home")) && /数分から数日/.test(await A.textContent("#home")));
+  check("最初の画面：公開・非公開と、非公開の遅れの説明がはっきり出ている", /どちらもこの画面を開いているときだけ/.test(await A.textContent("#home")) && /数分から数日/.test(await A.textContent("#home")) && /公開：だれでも読めます/.test(await A.textContent("#home")));
   check("最初は受ける話がない（押せない）", !(await canRecv(A)));
 
-  // 1. A が新しく始める → 開いている B に渡る
-  await A.click('[data-act="start"]'); await A.fill("#tp", "テストの話"); await A.fill("#txt", "はじめのひとこと"); await A.click('[data-act="send"]');
+  // 1. A が新しく始める（はじめから非公開が選ばれている） → 開いている B に渡る
+  await A.click('[data-act="start"]');
+  check("新しく始めるとき、はじめは非公開が選ばれている", await A.getAttribute('[data-pub="0"]', "aria-checked") === "true" && await A.getAttribute('[data-pub="1"]', "aria-checked") === "false"); await A.fill("#tp", "テストの話"); await A.fill("#txt", "はじめのひとこと"); await A.click('[data-act="send"]');
   check("A：書いたら関わった話に出る（1/10）", await until(async () => /テストの話/.test(await A.textContent(".list")) && /1\/10/.test(await A.textContent(".list"))));
   check("B：手渡されて、受けるの束にお題が出る", await until(async () => /テストの話/.test(await deckTopic(B)) && /1\/10/.test(await deckTopic(B)) && await canRecv(B)));
   check("A：次の人が書いていると表示される", await until(async () => /次の人が書いています/.test(await A.textContent(".list"))));
@@ -140,6 +141,24 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   await E.evaluate(() => document.documentElement.removeAttribute("data-theme"));
   await E.screenshot({path: path.join(shots, "home-dark.png")});
   check("横にはみ出さない（390px）", await A.evaluate(() => document.documentElement.scrollWidth <= 390) && await E.evaluate(() => document.documentElement.scrollWidth <= 390));
+
+  // 7. 公開の話：書いた人が閉じていても、あとから開いた人がすぐ受けられる（掲示板のように）
+  const P1 = await device("P1");
+  await P1.click('[data-act="start"]'); await P1.click('[data-pub="1"]'); await P1.fill("#tp", "公開の話"); await P1.fill("#txt", "だれでもどうぞ"); await P1.click('[data-act="send"]');
+  check("公開で書くと、関わった話に「公開」と出る", await until(async () => /公開・1\/10/.test(await P1.textContent(".list"))));
+  const pubEv = () => store.filter(e => e.kind === 4140 && e.tags.some(t => t[0] === "t" && t[1] === "aiueo-pub"));
+  check("公開の話の記録には、かぎが見える形でついている（だれでも読める）", pubEv().length > 0 && pubEv().every(e => e.tags.some(t => t[0] === "k")));
+  check("非公開の話の記録には、かぎはついていない", store.filter(e => e.kind === 4140 && !e.tags.some(t => t[1] === "aiueo-pub")).every(e => !e.tags.some(t => t[0] === "k")));
+  await P1.ctx.close();
+  const P2 = await device("P2"), P3 = await device("P3");
+  check("書いた人が閉じたあとに開いた人も、すぐ受けられる", await until(async () => /公開の話/.test(await deckTopic(P2)) && /公開・1\/10/.test(await deckTopic(P2)), 8000));
+  const goTo = async (p, topic) => { for (let i = 0; i < 40 && !new RegExp(topic).test(await deckTopic(p)); i++) { await p.click('[data-act="next"]'); await sleep(300); } };
+  await goTo(P2, "公開の話"); await P2.click('[data-act="recv"]');
+  check("P2 が開いているあいだ（5分・試験では6秒）は、ほかの人の束から外れる", await until(async () => { return !(await P3.evaluate(() => window.__aiueo.pool().some(s => s.topic === "公開の話"))); }, 5000));
+  await P2.fill("#txt", "続けました"); await P2.click('[data-act="send"]'); await P2.waitForFunction(() => document.getElementById("chat").hidden);
+  check("P2 が書くと、P3 の束に 2/10 で出る", await until(() => P3.evaluate(() => window.__aiueo.pool().some(s => s.topic === "公開の話" && s.lines.length === 2)), 10000));
+  check("見ただけの公開の話は、端末にしまわない", await P3.evaluate(() => !/公開の話/.test(localStorage.getItem("aiueo.v2") || "")));
+  check("書いた公開の話は、端末に残る", await P2.evaluate(() => /公開の話|"pub":true/.test(localStorage.getItem("aiueo.v2") || "")));
   check("本物の中継へは最後まで0本", realSockets === 0);
   check("画面のエラーがない", errs.length === 0); if (errs.length) console.log(errs.slice(0, 5).join("\n"));
   await browser.close(); srv.close();
