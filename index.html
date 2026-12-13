@@ -20,6 +20,8 @@ button{font:inherit;color:inherit}
 .lead{color:var(--sub);font-size:13px;margin:4px 0 14px}
 .note{background:var(--card);border-radius:14px;padding:9px 13px;font-size:12px;color:var(--sub);margin:0 0 20px;line-height:1.7}
 .note b{color:var(--ink);font-weight:500}
+.note summary{cursor:pointer;list-style:none;color:var(--sub)}.note summary::-webkit-details-marker{display:none}.note summary::after{content:" ＋"}.note[open] summary::after{content:" －"}
+.note p{margin:6px 0 0}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
 .big{border:0;border-radius:22px;padding:12px 8px 10px;font-family:var(--maru);font-weight:700;font-size:16px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
 .big:active{transform:scale(.94)}.big:disabled{opacity:.45;cursor:default}
@@ -272,7 +274,7 @@ function home() {
   $("home").innerHTML = `
     <h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1>
     <p class="lead">知らないだれかの話を受けとって、続きを書いて、次の人へ。10回つながると、ひとつの話ができあがります。</p>
-    <p class="note">話ごとに、公開か非公開かを選べます。<br><b>公開</b>：だれでも読めます。開いている人ならだれでも、すぐ続きを書けます。<br><b>非公開</b>：その話に関わった人だけが読めます。<b>そのかわり、渡す人と受ける人がどちらもこの画面を開いているときだけ届きます。</b>人が少ないうちは、次の人に渡るまで数分から数日かかることがあります。遅れるだけで、話はなくなりません。</p>
+    <details class="note"><summary>公開と非公開・届くまでの時間について</summary><p><b>公開</b>：だれでも読めます。開いている人ならだれでも、すぐ続きを書けます。<br><b>非公開</b>：その話に関わった人だけが読めます。<b>そのかわり、渡す人と受ける人がどちらもこの画面を開いているときだけ届きます。</b>人が少ないうちは、次の人に渡るまで数分から数日かかることがあります。遅れるだけで、話はなくなりません。</p></details>
     ${cur ? `<div class="deckrow"><button class="side" data-act="prev" aria-label="戻す" ${at > 0 ? "" : "disabled"}><i>←</i><small>戻す</small></button><div class="topic" id="card"><small>お題・${cur.pub ? "公開" : "非公開"}・${cur.lines.length}/${LEN}</small><div>${esc(cur.topic)}</div></div><button class="side" data-act="next" aria-label="飛ばす"><i>→</i><small>飛ばす</small></button></div>` : ""}
     <div class="btns">
       <button class="big down" data-act="recv" ${n ? "" : "disabled"}><span class="ar">↓</span>受ける<small>${n ? "話が届いています" : "開いているあいだに届きます"}</small></button>
