@@ -1,0 +1,39 @@
+// 同じ端末で2つの画面を開いても、書いた話が消えないことを確かめる。使い方: node tests/tabs.e2e.js
+const http = require("http"), fs = require("fs"), path = require("path");
+const {chromium} = require("playwright");
+const ROOT = path.resolve(__dirname, "..");
+let bad = 0; const check = (l, c) => { if (!c) bad++; console.log((c ? "OK  " : "NG  ") + l); };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const store = [], subs = new Set();
+const match = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) && Object.keys(f).filter(k => k[0] === "#").every(k => (e.tags || []).some(t => t[0] === k.slice(1) && f[k].includes(t[1])));
+function relay(ws) {
+  ws.onMessage(m => { const d = JSON.parse(m);
+    if (d[0] === "REQ") { for (const f of d.slice(2)) { for (const e of store.filter(e => match(f, e))) ws.send(JSON.stringify(["EVENT", d[1], e])); subs.add({ws, id: d[1], f}); } ws.send(JSON.stringify(["EOSE", d[1]])); }
+    if (d[0] === "EVENT") { const e = d[1]; if (e.kind < 20000) store.push(e); for (const s of subs) if (match(s.f, e)) try { s.ws.send(JSON.stringify(["EVENT", s.id, e])); } catch (x) {} ws.send(JSON.stringify(["OK", e.id, true, ""])); }
+  });
+}
+(async () => {
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url === "/" ? "index.html" : q.url.split("?")[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
+  const U = "http://127.0.0.1:" + srv.address().port + "/";
+  const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 780}});
+  await ctx.routeWebSocket(/.*/, relay);
+  await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700}; });
+  const errs = [];
+  const open = async () => { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); return p; };
+  const write = async (p, topic, pub) => { await p.click('[data-act="start"]'); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", "本文 " + topic); await p.click('[data-act="send"]'); await sleep(1500); };
+  const list = p => p.textContent(".list");
+  // 初めての端末で、2つの画面をほぼ同時に開く（かぎが2つできうる場面）
+  const [t1, t2] = await Promise.all([open(), open()]);
+  await write(t1, "一つめの画面の公開", true);
+  await write(t2, "二つめの画面の公開", true);
+  await write(t1, "一つめの画面の非公開", false);
+  await sleep(1500);
+  for (const [n, p] of [["一つめ", t1], ["二つめ", t2]]) { const l = await list(p); check(n + "の画面に、両方の画面で書いた3つの話が出る", /一つめの画面の公開/.test(l) && /二つめの画面の公開/.test(l) && /一つめの画面の非公開/.test(l)); }
+  await t1.close(); await t2.close();
+  const t3 = await open(); await sleep(1500); const l = await list(t3);
+  check("開き直しても、3つとも残っている", /一つめの画面の公開/.test(l) && /二つめの画面の公開/.test(l) && /一つめの画面の非公開/.test(l));
+  check("自分の話は「受ける」の束に出ない（自分の話と分かっている）", await t3.evaluate(() => window.__aiueo.pool().length === 0));
+  check("画面のエラーがない", errs.length === 0); if (errs.length) console.log(errs.join("\n"));
+  await b.close(); srv.close();
+  console.log(bad ? "NG あり" : "すべて OK"); process.exitCode = bad ? 1 : 0;
+})();

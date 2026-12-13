@@ -47,7 +47,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
     await p.goto(URL0); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3, null, {timeout: 10000});
     p.ctx = ctx; return p;
   }
-  const deckTopic = p => p.evaluate(() => { const c = document.getElementById("card"); return c ? c.textContent : ""; });
+  const deckTopic = p => p.evaluate(() => { const c = document.getElementById("card"); return c ? c.textContent : "";   /* 「いまは届いていません」のカードには id がない */ });
   const canRecv = p => p.evaluate(() => !document.querySelector('[data-act="recv"]').disabled);
   async function write(p, text) {
     await p.click('[data-act="recv"]'); await p.fill("#txt", text); await p.click('[data-act="send"]');
@@ -62,6 +62,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("「しくみ」に、公開・非公開と、非公開の遅れと、つながりの説明がまとまっている", /どちらもこの画面を開いているときだけ/.test(await A.textContent("#chat")) && /数分から数日/.test(await A.textContent("#chat")) && /公開：だれでも読めます/.test(await A.textContent("#chat")) && /つながっています/.test(await A.textContent("#chat")));
   await A.click('[data-act="close"]');
   check("最初は受ける話がない（押せない）", !(await canRecv(A)));
+  check("話がなくても、お題のカードと←戻す・飛ばす→は残り、「いまは届いていません」と出る（ボタンは押せない）", await A.isVisible(".deckrow .topic") && /いまは届いていません/.test(await A.textContent(".deckrow")) && await A.isDisabled('[data-act="prev"]') && await A.isDisabled('[data-act="next"]'));
 
   // 1. A が新しく始める（はじめから非公開が選ばれている） → 開いている B に渡る
   await A.click('[data-act="start"]');
