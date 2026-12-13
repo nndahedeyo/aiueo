@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="ja" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; connect-src wss:; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>あいうえおチャット</title>
+<style>
+:root{--bg:#f3eee5;--card:#fbf8f2;--ink:#2e2a24;--sub:#857a6b;--line:#e2d9c9;--down:#7a8766;--downD:#626e50;--up:#b4694a;--upD:#93533a;--bubble:#ebe4d8;--me:#e8d6c2;--ok:#6c7a58;--bar:#fbf8f2d9;color-scheme:light;--maru:"Zen Maru Gothic","Hiragino Maru Gothic ProN","Hiragino Maru Gothic Pro","BIZ UDPGothic","Noto Sans JP",system-ui,sans-serif;--sans:"Noto Sans JP","Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Meiryo",system-ui,sans-serif}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--bg:#1d1b17;--card:#27241f;--ink:#ece4d6;--sub:#a39887;--line:#38332b;--down:#6c7a58;--downD:#566146;--up:#a35f42;--upD:#834a33;--bubble:#2f2b25;--me:#4a3a2c;--ok:#8c9a77;--bar:#27241fd9;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1d1b17;--card:#27241f;--ink:#ece4d6;--sub:#a39887;--line:#38332b;--down:#6c7a58;--downD:#566146;--up:#a35f42;--upD:#834a33;--bubble:#2f2b25;--me:#4a3a2c;--ok:#8c9a77;--bar:#27241fd9;color-scheme:dark}
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;-webkit-tap-highlight-color:transparent}
+button{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.wrap{max-width:520px;margin:0 auto;padding-block:22px 40px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
+.logo{font-family:var(--maru);font-size:24px;font-weight:700;margin:0;letter-spacing:.03em}
+.logo span{display:inline-block;color:inherit}
+.lead{color:var(--sub);font-size:13px;margin:4px 0 14px}
+.note{background:var(--card);border-radius:14px;padding:9px 13px;font-size:12px;color:var(--sub);margin:0 0 20px;line-height:1.7}
+.note b{color:var(--ink);font-weight:500}
+.btns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
+.big{border:0;border-radius:22px;padding:12px 8px 10px;font-family:var(--maru);font-weight:700;font-size:16px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.big:active{transform:scale(.94)}.big:disabled{opacity:.45;cursor:default}
+.big .ar{width:34px;height:34px;border-radius:50%;background:#ffffff38;display:grid;place-items:center;font-size:19px;line-height:1;margin-bottom:2px}
+.big small{font-family:var(--sans);font-weight:400;font-size:11.5px;opacity:.92}
+.down{background:var(--down)}.up{background:var(--up)}
+h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spacing:.08em}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--card);border:0;border-radius:18px;padding:12px 14px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row .t{min-width:0}.row b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{font-size:12px;color:var(--sub)}
+.dots{display:flex;gap:3px;flex-shrink:0}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--down)}
+.fin{font-size:11px;border-radius:99px;padding:2px 9px;background:var(--ok);color:#fff;white-space:nowrap}
+.empty{color:var(--sub);font-size:13px;padding:4px}
+.wrap .topic{position:static;margin:0 auto 4px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .25s ease,opacity .25s ease}
+.deckrow{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.deckrow .topic{flex:1;min-width:0;margin:0}
+.side{flex-shrink:0;width:42px;padding:0;border:0;background:none;color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.side i{font-style:normal;width:34px;height:34px;border-radius:50%;background:var(--card);color:var(--ink);display:grid;place-items:center;font-size:16px;line-height:1}.side small{font-size:10.5px;line-height:1.2;white-space:nowrap}
+.side:active{transform:scale(.88)}.side:disabled{opacity:.3;cursor:default}
+.foot{margin-top:28px;font-size:12px;color:var(--sub);line-height:1.7}
+.net{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--line);margin-right:5px;vertical-align:1px}.net.on{background:var(--down)}
+/* 話の画面 */
+.chat{position:fixed;inset:0;background:var(--bg);display:flex;flex-direction:column;z-index:5;touch-action:pan-y}
+.chat .back{position:absolute;top:calc(8px + env(safe-area-inset-top,0px));left:max(10px,env(safe-area-inset-left,0px));z-index:2;width:36px;height:36px;border:0;border-radius:50%;background:var(--card);color:var(--sub);font-size:17px;line-height:1;cursor:pointer}
+.body{flex:1;overflow:auto;padding:calc(52px + env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 12px max(14px,env(safe-area-inset-left,0px));touch-action:pan-y}
+.track{max-width:560px;margin:0 auto}
+.topic{background:var(--card);border-radius:20px;padding:14px 16px;text-align:center;margin:4px auto 16px;max-width:420px;box-shadow:0 1px 0 var(--line)}
+.topic small{font-size:11px;color:var(--sub);letter-spacing:.1em}
+.topic div{font-family:var(--maru);font-size:19px;font-weight:700;line-height:1.4;margin-top:2px;word-break:break-word}
+.msg{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:8px}
+.msg .who{font-size:11px;color:var(--sub);margin:0 0 2px 10px}
+.msg .bb{background:var(--bubble);border-radius:18px;padding:8px 13px;max-width:80%;word-break:break-word;white-space:pre-wrap}
+.msg.mine{align-items:flex-end}.msg.mine .bb{background:var(--me)}
+.done{text-align:center;color:var(--ok);font-size:12px;margin:10px 0}
+.wait{text-align:center;color:var(--sub);font-size:12px;margin:10px 0}
+.in{display:flex;gap:8px;align-items:flex-end;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.in textarea{flex:1;border:1.5px solid var(--line);border-radius:20px;background:var(--bg);outline:none;transition:border-color .15s;color:var(--ink);font:inherit;font-size:16px;padding:9px 14px;resize:none;max-height:120px;min-height:40px;box-sizing:border-box}
+.in textarea:focus{border-color:var(--up)}
+.in textarea::placeholder{color:var(--sub)}
+.send{width:40px;height:40px;border-radius:50%;border:0;background:var(--up);color:#fff;font-size:20px;cursor:pointer;flex-shrink:0;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.send:disabled{background:var(--line);color:var(--sub);cursor:default}.send:not(:disabled):active{transform:scale(.88)}
+.cnt{font-size:10px;color:var(--sub);text-align:right;padding:0 max(18px,env(safe-area-inset-right,0px)) 0 0;background:var(--bar)}
+.tp{width:100%;border:0;background:none;text-align:center;font:inherit;color:inherit;outline:none}
+.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:9px 16px;border-radius:99px;font-size:13px;z-index:9;max-width:88%;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap" id="home"></div>
+<div class="chat" id="chat" hidden></div>
+<div class="toast" id="toast" hidden></div>
+<script src="sig.js"></script>
+<script>
+"use strict";
+// あいうえおチャット
+// - 中継のサーバーは置かない。公開の Nostr 中継を通すが、話の中身は「その話のかぎ」を持つ人にしか読めない形に閉じてから出す
+// - 話のかぎは、受け取る人ひとりだけが開ける形に包んで手渡す（ふたりのかぎ＝ECDH）
+// - 前に書いた人のだれの端末からでも、次の人へ渡せる（書いた人が閉じていても、ほかに開いている人がいれば進む）
+// - だれも開いていないあいだは進まない。遅れるだけで、話は書いた人の端末と中継に残る
+const LEN = 10, MAX = 140, TMAX = 30;            // 10回で完成・1回140字・お題30字
+const T = Object.assign({turn: 30 * 60, ack: 20, fresh: 75, beat: 30, yield: 60, tick: 8000}, window.AIUEO_TEST || {});   // 試験のときだけ短くする
+const TURN = T.turn;                               // 受けた人が書かずにいたら、30分で別の人へ渡し直せる
+const ACK = T.ack, FRESH = T.fresh, BEAT = T.beat; // 受け取りの返事を待つ秒・「開いている」とみなす秒・知らせる間隔
+const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"];
+const KL = 4140, KH = 24140, KP = 24141, KD = 24142;   // 話（残る）・開いています・だれかいますか・手渡し（残らない）
+const NAMES = "あいうえおかきくけこさしすせそたちつてとなにぬねの".split("");
+const TOPICS = ["最近ちょっとうれしかったこと", "子どものころの夏休み", "雨の日の過ごし方", "いちばん好きなパン", "眠れない夜にすること", "もし1日だけ動物になれたら", "地元の自慢", "最近ハマっているもの", "人に言えない小さなこだわり", "旅先で出会った人"];
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const now = () => Math.floor(Date.now() / 1000);
+const enc = new TextEncoder(), dec = new TextDecoder();
+const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
+const b64 = u => { let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
+const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const H = (label, ...parts) => Sig.sha(cat(enc.encode("aiueo/" + label), ...parts.map(p => typeof p === "string" ? enc.encode(p) : p)));
+async function seal(key, obj, ad) {
+  const k = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+  return "1:" + b64(iv) + ":" + b64(new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: enc.encode(ad)}, k, enc.encode(JSON.stringify(obj)))));
+}
+async function open(key, str, ad) {
+  try { const [v, iv, ct] = String(str).split(":"); if (v !== "1") return null;
+    const k = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["decrypt"]);
+    return JSON.parse(dec.decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(iv), additionalData: enc.encode(ad)}, k, unb64(ct))));
+  } catch (e) { return null; }
+}
+
+// ---------- この端末にしまうもの ----------
+// k: この端末のかぎ（外に出さない）。st: 関わった話（話のかぎと、読める形にした中身）。out: まだ中継に届いていない記録
+const STORE = "aiueo.v2";
+let S = load();
+function load() { let s = null; try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) {} if (!s || typeof s.k !== "string") s = {k: Sig.newKey(), st: {}, out: []}; s.st = s.st || {}; s.out = s.out || []; for (const k in s.st) { s.st[k].id = k; s.st[k].c = s.st[k].c || []; } return s; }
+function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
+const HERE = Sig.newKey();                         // 「開いています」の番号は、開くたびに作り直す（つながりを追えないように）
+const herePk = Sig.hex(Sig.pubkey(Sig.unhex(HERE)));
+const R = {};                                      // 話ごとの、外に出さない作業用（かぎ・自分の番号）
+async function prep(sid) {
+  if (R[sid]) return R[sid];
+  const s = S.st[sid], K = Sig.unhex(s.K);
+  const sk = Sig.toKey(await H("me", Sig.unhex(S.k), sid));   // 話ごとに別の自分（ほかの話とつながらない）
+  return R[sid] = {key: await H("key", K), sk, pk: Sig.hex(Sig.pubkey(Sig.unhex(sk)))};
+}
+const sidOf = async K => Sig.hex(await H("sid", K)).slice(0, 32);
+
+// ---------- 中継 ----------
+const net = {ws: [], subs: {}, seen: new Set(), up: 0};
+function connect() { RELAYS.forEach((url, i) => dial(i, url, 0)); }
+function dial(i, url, fails) {
+  let ws; try { ws = new WebSocket(url); } catch (e) { return; }
+  net.ws[i] = ws; ws.ok = false;
+  const count = () => { net.up = net.ws.filter(w => w && w.ok).length; };
+  ws.onopen = () => { ws.ok = true; fails = 0; count(); for (const id in net.subs) ws.send(JSON.stringify(["REQ", id, ...net.subs[id]])); flush(); beat(true); draw(); };
+  ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; } if (d[0] === "EVENT" && d[2]) got(d[2]); if (d[0] === "OK") sent(d[1], d[2]); };
+  ws.onclose = () => { ws.ok = false; count(); draw(); if (net.ws[i] === ws) setTimeout(() => dial(i, url, fails + 1), Math.min(60, 2 ** (fails + 1)) * 1000); };
+}
+function sendAll(msg) { const s = JSON.stringify(msg); let n = 0; for (const w of net.ws) if (w && w.ok) { try { w.send(s); n++; } catch (e) {} } return n; }
+function sub(id, ...filters) { net.subs[id] = filters; sendAll(["REQ", id, ...filters]); }
+function pub(ev) { if (ev.kind === KL && !S.out.some(e => e.id === ev.id)) { S.out.push(ev); save(); } sendAll(["EVENT", ev]); }   // 話の記録は、どこかの中継に届くまで手元に残して送り直す
+function flush() { for (const e of S.out) sendAll(["EVENT", e]); }
+function sent(id, ok) { if (ok && S.out.some(e => e.id === id)) { S.out = S.out.filter(e => e.id !== id); save(); } }
+function subStrands() { const ids = Object.keys(S.st); if (ids.length) sub("st", {kinds: [KL], "#s": ids, limit: 1000}); }
+
+// ---------- 届いた記録 ----------
+const here = new Map();                            // 開いている人の番号 → 最後に見た時刻
+async function got(ev) {
+  if (!ev || typeof ev.id !== "string" || net.seen.has(ev.id)) return; net.seen.add(ev.id);
+  if (ev.kind === KH) { if (ev.pubkey !== herePk && /^[0-9a-f]{64}$/.test(ev.pubkey) && ev.created_at > now() - FRESH) here.set(ev.pubkey, now()); return; }
+  if (ev.kind === KP) { if (ev.created_at > now() - FRESH) beat(); return; }
+  if (ev.kind === KD) return gotHand(ev);
+  if (ev.kind === KL) return gotStrand(ev);
+}
+// 手渡しが届いた：自分がまだ書いていない話なら受け取る（受けた印を出す）。もう書いた話なら返す（返した印を出す）
+async function gotHand(ev) {
+  if (!(ev.tags || []).some(t => t[0] === "p" && t[1] === herePk)) return;
+  let key; try { key = await H("hand", Sig.shared(HERE, ev.pubkey)); } catch (e) { return; }
+  const o = await open(key, ev.content, herePk); if (!o || !/^[0-9a-f]{64}$/.test(o.k) || !Number.isInteger(o.n) || o.n < 1 || o.n >= LEN) return;
+  const sid = await sidOf(Sig.unhex(o.k)), s = S.st[sid];
+  if (s && (done(s) || s.lines.length > o.n || (s.lines.length === o.n && lastMine(s)))) return mark(sid, "pass", o.n);   // 最後に書いたのが自分なら、続けては書かない
+  if (!s) { S.st[sid] = {id: sid, K: o.k, topic: "", lines: [], c: [], marks: [], at: now()}; await prep(sid); subStrands(); }
+  S.st[sid].held = o.n; save();
+  await mark(sid, "took", o.n); draw();
+}
+async function mark(sid, t, n) {
+  const r = await prep(sid), s = S.st[sid];
+  const ev = await Sig.signEvent({kind: KL, tags: [["s", sid]], content: await seal(r.key, {t, n, here: herePk}, sid)}, r.sk);
+  addMark(s, {t, n, here: herePk, at: ev.created_at, id: ev.id}); save(); pub(ev);
+}
+function addMark(s, m) { if (s.marks.some(x => x.id === m.id)) return; s.marks.push(m); s.marks.sort((a, b) => a.at - b.at); if (s.marks.length > 30) s.marks = s.marks.slice(-30); if (m.t === "pass" && trying[s.id] && trying[s.id].to === m.here) delete trying[s.id]; }
+// 話の記録：かぎで開けて、形が正しいものだけ。どの端末でも同じ結果になるように、前の行につながる候補のうち時刻（同じなら番号）がいちばん早いものを採る
+async function gotStrand(ev) {
+  const sid = ((ev.tags || []).find(t => t[0] === "s") || [])[1], s = S.st[sid]; if (!s) return;
+  if (ev.created_at > now() + 600 || !(await Sig.verifyEvent(ev))) return;
+  const r = await prep(sid), o = await open(r.key, ev.content, sid); if (!o || !S.st[sid]) return;
+  if (o.t === "took" || o.t === "pass") { if (typeof o.here === "string" && Number.isInteger(o.n)) { addMark(s, {t: o.t, n: o.n, here: o.here, at: ev.created_at, id: ev.id}); save(); draw(); } return; }
+  if (o.t !== "l" || !Number.isInteger(o.i) || o.i < 0 || o.i >= LEN || typeof o.text !== "string") return;
+  const text = o.text.trim().slice(0, MAX); if (!text) return;
+  addLine(sid, {i: o.i, prev: String(o.prev || ""), text, topic: o.i === 0 ? String(o.topic || "").trim().slice(0, TMAX) : "", pk: ev.pubkey, at: ev.created_at, id: ev.id});
+}
+function addLine(sid, x) {
+  const s = S.st[sid]; if (s.c.some(y => y.id === x.id)) return;
+  s.c.push(x); if (s.c.length > 60) s.c = s.c.slice(-60);
+  const was = s.lines.map(l => l.id), mineBefore = wrote(s), lines = [];
+  for (let n = 0; n < LEN; n++) {
+    const prev = n ? lines[n - 1].id : "";
+    const c = s.c.filter(y => y.i === n && y.prev === prev).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))[0];
+    if (!c) break; lines.push(c);
+  }
+  s.lines = lines; s.topic = lines.length ? lines[0].topic || "お題なし" : s.topic;
+  if (lines.map(l => l.id).join() === was.join()) return save();
+  s.at = now();
+  if (!wrote(s) && !mineBefore && s.held && s.lines.length > s.held) { delete S.st[sid]; save(); subStrands(); return draw(); }   // 受けたが書かなかった話は、ほかの人が進めたら手放す
+  if (mineBefore && !wrote(s)) toast("同時に書いた人がいて、そちらが先になりました");
+  save(); if (mineBefore && was.length < LEN && done(s)) toast("「" + s.topic + "」ができあがりました"); draw();
+}
+
+// ---------- 話のようす ----------
+const done = s => s.lines.length >= LEN;
+const wrote = s => !!(R[s.id] && s.lines.some(l => l.pk === R[s.id].pk));
+const lastMine = s => !!(R[s.id] && s.lines.length && s.lines[s.lines.length - 1].pk === R[s.id].pk);
+const lastAt = s => s.lines.length ? s.lines[s.lines.length - 1].at : 0;
+// 次の人が書いているところか（受けた印があり、30分たっていない）
+function holder(s) { const m = s.marks.filter(m => m.n === s.lines.length).pop(); return m && m.t === "took" && now() - m.at < TURN ? m : null; }
+// 受ける束：手渡されて、まだ書いておらず、そのあと話が進んでいないもの
+const pool = () => Object.values(S.st).filter(s => s.held && s.lines.length === s.held && !done(s) && !lastMine(s));
+
+// ---------- 手渡し ----------
+// 前に書いた人の端末が、次の人を探して渡す。いちばん最後に書いた人を少し優先し、ほかの人は少し待ってから（重なりを減らす）
+const trying = {};
+let pinged = 0;
+async function handTick() {
+  if (!net.up) return;
+  for (const sid of Object.keys(S.st)) {
+    const s = S.st[sid]; await prep(sid);
+    if (!wrote(s) || done(s) || holder(s)) continue;   // 書いたことのある人だけが渡す
+    const t = trying[sid]; if (t && now() - t.at < ACK) continue;
+    const n = s.lines.length, last = s.lines[n - 1], since = Math.max(lastAt(s), ...s.marks.filter(m => m.n === n).map(m => m.t === "took" ? m.at + TURN : m.at));
+    if (last.pk !== R[sid].pk && now() - since < T.yield * (1 + (S.k.charCodeAt(0) % 30) / 60)) continue;   // 端末ごとに少しずらす
+    const tried = (t && t.n === n && t.tried) || [];
+    const skip = s.marks.filter(m => m.n === n).map(m => m.here);   // この行で、すでに受けたまま書かなかった人・「続けては書けない」と返した人には渡さない
+    const c = [...here.keys()].filter(p => now() - here.get(p) < FRESH && !skip.includes(p) && !tried.includes(p));
+    if (!c.length) { if (Date.now() - pinged > 20000) { pinged = Date.now(); ping(); } continue; }
+    const to = rnd(c); trying[sid] = {at: now(), n, to, tried: [...tried, to].slice(-20)};
+    await hand(sid, to);
+  }
+}
+async function hand(sid, to) {
+  const tmp = Sig.newKey(), key = await H("hand", Sig.shared(tmp, to));
+  pub(await Sig.signEvent({kind: KD, tags: [["p", to]], content: await seal(key, {k: S.st[sid].K, n: S.st[sid].lines.length}, to)}, tmp));
+}
+async function ping() { pub(await Sig.signEvent({kind: KP, tags: [["t", "aiueo"]]}, Sig.newKey())); }
+// 開いているあいだだけ「開いています」を知らせる（受け取れる人として選ばれる）
+let beatAt = 0;
+async function beat(force) { if (document.visibilityState !== "visible" || (!force && Date.now() - beatAt < 5000)) return; beatAt = Date.now(); pub(await Sig.signEvent({kind: KH, tags: [["t", "aiueo"]]}, HERE)); }
+
+// ---------- 書く ----------
+async function writeLine(sid, text, topic) {
+  const s = S.st[sid], r = await prep(sid), n = s.lines.length, prev = n ? s.lines[n - 1].id : "";
+  const o = {t: "l", i: n, prev, text}; if (n === 0) o.topic = topic;
+  const ev = await Sig.signEvent({kind: KL, tags: [["s", sid]], content: await seal(r.key, o, sid)}, r.sk);
+  addLine(sid, {i: n, prev, text, topic: n === 0 ? topic : "", pk: r.pk, at: ev.created_at, id: ev.id}); pub(ev); delete trying[sid]; setTimeout(handTick, 300);
+}
+async function startStrand(topic, text) {
+  const K = crypto.getRandomValues(new Uint8Array(32)), sid = await sidOf(K);
+  S.st[sid] = {id: sid, K: Sig.hex(K), topic, lines: [], c: [], marks: [], at: now()}; save(); subStrands();
+  await writeLine(sid, text, topic);
+}
+
+// ---------- 画面 ----------
+let deck = [], at = 0, mode = null, view = null;
+function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
+const dots = s => `<span class="dots">${Array.from({length: LEN}, (_, i) => `<i class="${i < s.lines.length ? "on" : ""}"></i>`).join("")}</span>`;
+function nm(s, pk) { const order = []; for (const l of s.lines) if (!order.includes(l.pk)) order.push(l.pk); return NAMES[order.indexOf(pk) % NAMES.length]; }
+function state(s) { if (done(s)) return "できあがり"; return `${s.lines.length}/${LEN}・` + (holder(s) ? "次の人が書いています" : "次に開いている人を待っています"); }
+function draw() { if ($("chat").hidden && !swipe.on) home(); else if (view && mode === "read") chat(view, "read", true); }
+function home() {
+  const mine = Object.values(S.st).filter(s => wrote(s)).sort((a, b) => done(a) - done(b) || b.at - a.at);
+  syncDeck(); const n = deck.length, cur = deck[at];
+  $("home").innerHTML = `
+    <h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1>
+    <p class="lead">知らないだれかの話を受けとって、続きを書いて、次の人へ。10回つながると、ひとつの話ができあがります。</p>
+    <p class="note"><b>届くのは、渡す人と受ける人がどちらもこの画面を開いているときだけです。</b>話をあずかるサーバーを置いていないためです。人が少ないうちは、次の人に渡るまで数分から数日かかることがあります。遅れるだけで、話はなくなりません。</p>
+    ${cur ? `<div class="deckrow"><button class="side" data-act="prev" aria-label="戻す" ${at > 0 ? "" : "disabled"}><i>←</i><small>戻す</small></button><div class="topic" id="card"><small>お題・${cur.lines.length}/${LEN}</small><div>${esc(cur.topic)}</div></div><button class="side" data-act="next" aria-label="飛ばす"><i>→</i><small>飛ばす</small></button></div>` : ""}
+    <div class="btns">
+      <button class="big down" data-act="recv" ${n ? "" : "disabled"}><span class="ar">↓</span>受ける<small>${n ? "話が届いています" : "開いているあいだに届きます"}</small></button>
+      <button class="big up" data-act="start"><span class="ar">↑</span>送る<small>新しく話を始める</small></button>
+    </div>
+    <h2>関わった話</h2>
+    <div class="list">${mine.map(s => `<button class="row" data-open="${s.id}"><span class="t"><b>${esc(s.topic)}</b><span class="m">${state(s)}</span></span>${done(s) ? `<span class="fin">完成</span>` : dots(s)}</button>`).join("") || `<p class="empty">まだありません。</p>`}</div>
+    <p class="foot"><span class="net ${net.up ? "on" : ""}"></span>${net.up ? "つながっています" : "つながっていません（つながると、続きから動きます）"}<br>書いた中身は、その話に関わる人だけが読める形に閉じてから、公開の中継（Nostr）を通ります。中継から見えるのは、だれのものか分からない番号と時刻、それにつないだ端末のネットの住所（IP）です。この端末のデータを消すと、関わった話も見られなくなります。</p>`;
+  if ($("card")) swipe($("card"));
+}
+function syncDeck() { const p = pool(), cur = deck[at]; deck = deck.filter(s => p.includes(s)); p.filter(s => !deck.includes(s)).sort((a, b) => a.held - b.held).forEach(s => deck.push(s)); at = cur && deck.includes(cur) ? deck.indexOf(cur) : Math.min(at, Math.max(deck.length - 1, 0)); }
+
+function chat(s, m, keep) {
+  const t0 = $("txt"), draft = keep && t0 ? t0.value : "";
+  mode = m; view = s;
+  const write = m === "recv" || m === "new";
+  if (keep && write) return;   // 書いているあいだは画面を作り直さない
+  const k = s && s.id;
+  $("chat").innerHTML = `
+    <button class="back" data-act="close" aria-label="トップへ戻る">←</button>
+    <div class="body" id="body"><div class="track">
+      ${m === "new" ? `<div class="topic"><small>お題（なくてもよい）</small><div><input id="tp" class="tp" maxlength="${TMAX}" placeholder="${esc(rnd(TOPICS))}"></div></div>`
+        : `<div class="topic"><div>${esc(s.topic)}</div></div>
+      ${s.lines.map(l => { const mine = R[k] && l.pk === R[k].pk; return `<div class="msg ${mine ? "mine" : ""}">${mine ? "" : `<div class="who">名無しの${nm(s, l.pk)}</div>`}<div class="bb">${esc(l.text)}</div></div>`; }).join("")}
+      ${done(s) ? `<div class="done">10回つながって、できあがりました</div>` : m === "read" ? `<div class="wait">${state(s)}</div>` : ""}`}
+    </div></div>
+    ${write ? `<div class="cnt" id="cnt">0/${MAX}</div><div class="in"><textarea id="txt" rows="1" maxlength="${MAX}" placeholder="${m === "new" ? "最初のひとことを書く" : "続きを書いて、次の人へ"}"></textarea><button class="send" data-act="send" disabled aria-label="送る">↑</button></div>` : ""}`;
+  $("chat").hidden = false;
+  const b = $("body"); b.scrollTop = b.scrollHeight;
+  const t = $("txt");
+  if (t) { if (draft) t.value = draft; t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; $("cnt").textContent = t.value.length + "/" + MAX; document.querySelector(".send").disabled = !t.value.trim(); }); }
+}
+function closeChat() { $("chat").hidden = true; mode = view = null; home(); }
+const drafting = () => { const t = $("txt"), p = $("tp"); return !!((t && t.value.trim()) || (p && p.value.trim())); };
+function recv() { syncDeck(); if (!deck.length) return toast("いまは届いていません"); chat(deck[at], "recv"); }
+function flip(d) {
+  const nx = at + d;
+  if (nx < 0) return slideBack();
+  if (nx >= deck.length) { toast("いま届いている話は、ここまでです"); return slideBack(); }
+  const tr = $("card"); if (!tr) return; tr.style.transform = `translateX(${d > 0 ? -110 : 110}%)`; tr.style.opacity = 0;
+  setTimeout(() => { at = nx; home(); const t2 = $("card"); if (!t2) return; t2.style.transition = "none"; t2.style.transform = `translateX(${d > 0 ? 40 : -40}%)`; t2.style.opacity = 0; requestAnimationFrame(() => { t2.style.transition = ""; t2.style.transform = ""; t2.style.opacity = 1; }); }, 180);
+}
+function slideBack() { const tr = $("card"); if (tr) { tr.style.transform = ""; tr.style.opacity = 1; } }
+function swipe(el) {
+  let x0 = null, y0 = 0, dx = 0;
+  el.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = 0; swipe.on = true; });
+  el.addEventListener("pointermove", e => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) < Math.abs(e.clientY - y0)) return; el.style.transition = "none"; el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; el.style.opacity = 1 - Math.min(Math.abs(dx) / 400, .5); });
+  const end = () => { if (x0 === null) return; el.style.transition = ""; x0 = null; swipe.on = false; if (dx < -80) flip(1); else if (dx > 80 && at > 0) flip(-1); else slideBack(); };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); el.addEventListener("pointerleave", end);
+}
+let busy = false;
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-act],[data-open]"); if (!b) return;
+  if (b.dataset.open) { const s = S.st[b.dataset.open]; return s && chat(s, "read"); }
+  const a = b.dataset.act;
+  if (a === "recv") return recv();
+  if (a === "start") return chat(null, "new");
+  if (a === "close") return closeChat();
+  if (a === "next") return flip(1);
+  if (a === "prev") return flip(-1);
+  if (a === "send") {
+    const v = $("txt").value.trim().slice(0, MAX); if (!v || busy) return; busy = true;
+    try {
+      if (mode === "new") { await startStrand(($("tp").value || "").trim().slice(0, TMAX) || "お題なし", v); toast("書きました。次に開いている人へ渡ります"); return closeChat(); }
+      const k = view && view.id;
+      if (mode === "recv" && k && S.st[k] === view && !done(view) && !lastMine(view) && view.lines.length === view.held) { await writeLine(k, v); toast(done(view) ? "10回つながって、できあがりました" : "書きました。次に開いている人へ渡ります"); return closeChat(); }
+      toast("この話は、もう先へ進んでいます"); return closeChat();
+    } finally { busy = false; }
+  }
+});
+// 話の画面：右へスワイプでトップへ（Esc でも）。書きかけがあるときは戻らない
+(function () {
+  const c = $("chat"); let x0 = null, y0 = 0, dx = 0, dy = 0;
+  c.addEventListener("pointerdown", e => { if (e.target.closest("textarea,input,button")) return; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; });
+  c.addEventListener("pointermove", e => { if (x0 === null || drafting()) return; dx = e.clientX - x0; dy = e.clientY - y0; if (dx > 0 && dx > Math.abs(dy)) { c.style.transition = "none"; c.style.transform = `translateX(${dx}px)`; } });
+  const end = () => { if (x0 === null) return; x0 = null; c.style.transition = "transform .2s ease"; if (!drafting() && dx > 80 && dx > Math.abs(dy)) { c.style.transform = "translateX(100%)"; setTimeout(() => { closeChat(); c.style.transition = "none"; c.style.transform = ""; }, 200); } else c.style.transform = ""; };
+  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+  document.addEventListener("keydown", e => { if (e.key === "Escape" && !c.hidden && !drafting()) closeChat(); });
+})();
+
+// ---------- はじまり ----------
+(async () => {
+  for (const sid of Object.keys(S.st)) await prep(sid);
+  home();
+  sub("here", {kinds: [KH, KP], "#t": ["aiueo"], since: now() - 5});
+  sub("hand", {kinds: [KD], "#p": [herePk], since: now() - 60});
+  subStrands();
+  connect();
+  setInterval(() => { beat(true); }, BEAT * 1000);
+  setInterval(() => { handTick(); for (const [p, t] of here) if (now() - t > FRESH) here.delete(p); }, T.tick + Math.floor(Math.random() * T.tick / 2));
+  setInterval(() => { if ($("chat").hidden && !swipe.on) home(); }, 30000);   // 「書いています／待っています」の表示を時間に合わせる
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { beat(true); handTick(); } });
+  window.__aiueo = {S: () => S, here, net, herePk, handTick, R};   // 試験のための窓（動きは変えない）
+})();
+</script>
+</body>
+</html>
