@@ -57,7 +57,10 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
 
   const A = await device("A"), B = await device("B");
   check("3つの中継につながる（すべて試験の中のまね。本物の中継へは0本）", realSockets === 0 && sockets >= 6);
-  check("最初の画面：公開・非公開と、非公開の遅れの説明がはっきり出ている", /どちらもこの画面を開いているときだけ/.test(await A.textContent("#home")) && /数分から数日/.test(await A.textContent("#home")) && /公開：だれでも読めます/.test(await A.textContent("#home")));
+  check("最初の画面には長い説明がなく、「しくみ」ボタンがある", !/数分から数日/.test(await A.textContent("#home")) && await A.isVisible('[data-act="info"]'));
+  await A.click('[data-act="info"]');
+  check("「しくみ」に、公開・非公開と、非公開の遅れと、つながりの説明がまとまっている", /どちらもこの画面を開いているときだけ/.test(await A.textContent("#chat")) && /数分から数日/.test(await A.textContent("#chat")) && /公開：だれでも読めます/.test(await A.textContent("#chat")) && /つながっています/.test(await A.textContent("#chat")));
+  await A.click('[data-act="close"]');
   check("最初は受ける話がない（押せない）", !(await canRecv(A)));
 
   // 1. A が新しく始める（はじめから非公開が選ばれている） → 開いている B に渡る
@@ -114,7 +117,9 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   // 4. つながっていないあいだに書いたものは、つながったら送られる
   cut();
   await until(() => A.evaluate(() => window.__aiueo.net.up === 0), 5000);
-  check("つながっていないと、画面に「つながっていません」と出る", await until(async () => /つながっていません/.test(await A.textContent(".foot"))));
+  await A.click('[data-act="info"]');
+  check("つながっていないと、「しくみ」に「つながっていません」と出る", await until(async () => /つながっていません/.test(await A.textContent("#chat"))));
+  await A.click('[data-act="close"]');
   const before = kl().length;
   await A.click('[data-act="start"]'); await A.fill("#tp", "切れていた話"); await A.fill("#txt", "あとで届く"); await A.click('[data-act="send"]');
   await sleep(500);
