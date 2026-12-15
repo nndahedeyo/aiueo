@@ -4,6 +4,7 @@ const {chromium} = require("playwright");
 const ROOT = path.resolve(__dirname, "..");
 let bad = 0; const check = (l, c) => { if (!c) bad++; console.log((c ? "OK  " : "NG  ") + l); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 const store = [], subs = new Set();
 const match = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) && Object.keys(f).filter(k => k[0] === "#").every(k => (e.tags || []).some(t => t[0] === k.slice(1) && f[k].includes(t[1])));
 function relay(ws) {
@@ -13,7 +14,7 @@ function relay(ws) {
   });
 }
 (async () => {
-  const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url === "/" ? "index.html" : q.url.split("?")[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
+  const srv = http.createServer((q, r) => { if (q.url === "/old.html" && process.env.OLD) { r.writeHead(200, {"content-type": "text/html; charset=utf-8"}); return r.end(fs.readFileSync(process.env.OLD)); } const f = path.join(ROOT, q.url === "/" ? "index.html" : q.url.split("?")[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
   const U = "http://127.0.0.1:" + srv.address().port + "/";
   const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 780}});
   await ctx.routeWebSocket(/.*/, relay);
@@ -33,6 +34,22 @@ function relay(ws) {
   const t3 = await open(); await sleep(1500); const l = await list(t3);
   check("開き直しても、3つとも残っている", /一つめの画面の公開/.test(l) && /二つめの画面の公開/.test(l) && /一つめの画面の非公開/.test(l));
   check("自分の話は「受ける」の束に出ない（自分の話と分かっている）", await t3.evaluate(() => window.__aiueo.pool().length === 0));
+  // 前の版（端末の小さな保存場所）で書いた話が、新しい保存場所へ移るか
+  if (process.env.OLD) {
+    const c2 = await b.newContext({viewport: {width: 390, height: 780}}); await c2.routeWebSocket(/.*/, relay);
+    await c2.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 10}; });
+    const o = await c2.newPage(); o.on("pageerror", e => errs.push("old: " + e.message));
+    await o.goto(U + "old.html"); await o.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    await write(o, "前の版で書いた話", false);
+    await o.evaluate(() => window.__aiueo.saveNow());
+    const had = await o.evaluate(() => (localStorage.getItem("aiueo.v2") || "").length > 0);
+    await o.goto(U); await o.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    check("前の版の話が、新しい保存場所に移って一覧に出る", had && await until(async () => /前の版で書いた話/.test(await list(o)), 5000));
+    check("移したあと、前の保存場所は空になる", await o.evaluate(() => localStorage.getItem("aiueo.v2") === null));
+    check("移した話は、自分の話と分かる（受けるに出ない）", await o.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "前の版で書いた話")));
+    await o.reload(); await o.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    check("開き直しても、移した話が残る", await until(async () => /前の版で書いた話/.test(await list(o)), 5000));
+  }
   check("画面のエラーがない", errs.length === 0); if (errs.length) console.log(errs.join("\n"));
   await b.close(); srv.close();
   console.log(bad ? "NG あり" : "すべて OK"); process.exitCode = bad ? 1 : 0;

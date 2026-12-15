@@ -163,8 +163,8 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("P2 が開いているあいだ（5分・試験では6秒）は、ほかの人の束から外れる", await until(async () => { return !(await P3.evaluate(() => window.__aiueo.pool().some(s => s.topic === "公開の話"))); }, 5000));
   await P2.fill("#txt", "続けました"); await P2.click('[data-act="send"]'); await P2.waitForFunction(() => document.getElementById("chat").hidden);
   check("P2 が書くと、P3 の束に 2/10 で出る", await until(() => P3.evaluate(() => window.__aiueo.pool().some(s => s.topic === "公開の話" && s.lines.length === 2)), 10000));
-  check("見ただけの公開の話は、端末にしまわない", await P3.evaluate(() => !/公開の話/.test(localStorage.getItem("aiueo.v2") || "")));
-  check("書いた公開の話は、端末に残る", await P2.evaluate(() => /公開の話|"pub":true/.test(localStorage.getItem("aiueo.v2") || "")));
+  check("見ただけの公開の話は、端末にしまわない", await P3.evaluate(async () => { await window.__aiueo.saveNow(); return !/公開の話/.test(await window.__aiueo.dump()); }));
+  check("書いた公開の話は、端末に残る", await P2.evaluate(async () => { await window.__aiueo.saveNow(); return /公開の話/.test(await window.__aiueo.dump()); }));
   check("本物の中継へは最後まで0本", realSockets === 0);
   check("画面のエラーがない", errs.length === 0); if (errs.length) console.log(errs.slice(0, 5).join("\n"));
   await browser.close(); srv.close();

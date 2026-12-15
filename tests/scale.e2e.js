@@ -105,9 +105,8 @@ function relay(ws) {
   await p.fill("#txt", "1000行目、ここで完成"); await p.click('[data-act="send"]');
   check("1000行目を書くと完成し、関わった話に「完成」と出る", await until(async () => /完成/.test(await p.textContent(".list")) && /長い長い話/.test(await p.textContent(".list"))));
   check("長い話は「受ける」から消える", await p.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "長い長い話")));
-  await p.evaluate(() => window.__aiueo.saveNow());
-  const size = await p.evaluate(() => (localStorage.getItem("aiueo.v2") || "").length);
-  check("端末にしまう大きさが小さい（1000行で 200,000 字以内）", size < 200000, size.toLocaleString() + " 字");
+  const size = await p.evaluate(async () => { await window.__aiueo.saveNow(); return (await window.__aiueo.dump()).length; });
+  check("端末にしまう大きさが小さい（1000行で 200,000 字以内の目安）", size < 200000, size.toLocaleString() + " 字");
 
   // 開き直す
   await p.reload(); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
