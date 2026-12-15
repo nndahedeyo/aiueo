@@ -4,6 +4,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const {chromium} = require("playwright");
 const ROOT = path.resolve(__dirname, "..");
 const log = []; const check = (l, c) => { if (!c) process.exitCode = 1; log.push((c ? "OK  " : "NG  ") + l); console.log((c ? "OK  " : "NG  ") + l); };
+const PUBT = process.env.P ? "aiueo-test-pub" : "aiueo-pub";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 
@@ -34,8 +35,8 @@ relay.all = [];
 function cut() { down = true; for (const r of relay.all) { for (const s of r.mine) subs.delete(s); try { r.ws.close(); } catch (e) {} } relay.all = []; }
 
 (async () => {
-  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/^\/$/, "/index.html")); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
-  const URL0 = "http://127.0.0.1:" + srv.address().port + "/";
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, decodeURIComponent(q.url.split("?")[0]).replace(/\/$/, "/index.html")); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
+  const URL0 = "http://127.0.0.1:" + srv.address().port + "/" + (process.env.P || "");   // P=test/ でテスト版を試す
   const browser = await chromium.launch();
   const errs = [];
   async function device(name, opts = {}) {
@@ -152,9 +153,9 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   const P1 = await device("P1");
   await P1.click('[data-act="start"]'); await P1.click('[data-pub="1"]'); await P1.fill("#tp", "公開の話"); await P1.fill("#txt", "だれでもどうぞ"); await P1.click('[data-act="send"]');
   check("公開で書くと、関わった話に「公開」と出る", await until(async () => /公開・1\/10/.test(await P1.textContent(".list"))));
-  const pubEv = () => store.filter(e => e.kind === 4140 && e.tags.some(t => t[0] === "t" && t[1] === "aiueo-pub"));
+  const pubEv = () => store.filter(e => e.kind === 4140 && e.tags.some(t => t[0] === "t" && t[1] === PUBT));
   check("公開の話の記録には、かぎが見える形でついている（だれでも読める）", pubEv().length > 0 && pubEv().every(e => e.tags.some(t => t[0] === "k")));
-  check("非公開の話の記録には、かぎはついていない", store.filter(e => e.kind === 4140 && !e.tags.some(t => t[1] === "aiueo-pub")).every(e => !e.tags.some(t => t[0] === "k")));
+  check("非公開の話の記録には、かぎはついていない", store.filter(e => e.kind === 4140 && !e.tags.some(t => t[1] === PUBT)).every(e => !e.tags.some(t => t[0] === "k")));
   await P1.ctx.close();
   const P2 = await device("P2"), P3 = await device("P3");
   check("書いた人が閉じたあとに開いた人も、すぐ受けられる", await until(async () => /公開の話/.test(await deckTopic(P2)) && /公開・1\/10/.test(await deckTopic(P2)), 8000));

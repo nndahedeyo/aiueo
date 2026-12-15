@@ -3,6 +3,7 @@ const http = require("http"), fs = require("fs"), path = require("path");
 const {chromium} = require("playwright");
 const ROOT = path.resolve(__dirname, "..");
 let bad = 0; const check = (l, c, extra) => { if (!c) bad++; console.log((c ? "OK  " : "NG  ") + l + (extra ? "（" + extra + "）" : "")); };
+const PUBT = process.env.P ? "aiueo-test-pub" : "aiueo-pub";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 
@@ -21,8 +22,8 @@ function relay(ws) {
 }
 
 (async () => {
-  const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url === "/" ? "index.html" : q.url.split("?")[0]); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
-  const U = "http://127.0.0.1:" + srv.address().port + "/";
+  const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url.split("?")[0].replace(/\/$/, "/index.html")); if (!f.startsWith(ROOT) || !fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
+  const U = "http://127.0.0.1:" + srv.address().port + "/" + (process.env.P || "");   // P=test/ でテスト版を試す
   const b = await chromium.launch(), errs = [];
   async function device(name) {
     const ctx = await b.newContext({viewport: {width: 390, height: 780}}); await ctx.routeWebSocket(/.*/, relay);
@@ -64,14 +65,14 @@ function relay(ws) {
   await C.fill("#txt", ""); await C.click('[data-act="close"]');
   // 改造した道具で、同じ文をむりやり書き込む（話のかぎは公開の話なのでだれでも持てる）
   const sid = await A.evaluate(() => Object.keys(window.__aiueo.S().st).find(k => window.__aiueo.S().st[k].topic === "古い話"));
-  const forged = await C.evaluate(async sid => {
+  const forged = await C.evaluate(async ([sid, PUBT]) => {
     const s = window.__aiueo.S().st[sid], n = s.lines.length, prev = s.lines[n - 1].id, enc = new TextEncoder();
     const key = await Sig.sha(new Uint8Array([...enc.encode("aiueo/key"), ...Sig.unhex(s.K)]));
     const k = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
     const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: enc.encode(sid)}, k, enc.encode(JSON.stringify({t: "l", i: n, prev, text: "ふつうに　書いた", topic: s.topic}))));
     const b64 = u => btoa(String.fromCharCode(...u));
-    return Sig.signEvent({kind: 4140, tags: [["s", sid], ["t", "aiueo-pub"], ["k", s.K], ["c", s.cpk]], content: "1:" + b64(iv) + ":" + b64(ct)}, Sig.newKey());
-  }, sid);
+    return Sig.signEvent({kind: 4140, tags: [["s", sid], ["t", PUBT], ["k", s.K], ["c", s.cpk]], content: "1:" + b64(iv) + ":" + b64(ct)}, Sig.newKey());
+  }, [sid, PUBT]);
   store.push(forged); for (const s of subs) if (match(s.f, forged)) try { s.ws.send(JSON.stringify(["EVENT", s.id, forged])); } catch (e) {}
   await sleep(1500);
   check("改造した道具で同じ文（空白だけ違う）を書き込んでも、どの端末でもつながらない", await A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text === "ふつうに書いた", sid) && await B.evaluate(sid => { const s = window.__aiueo.S().st[sid]; return !s || s.lines.slice(-1)[0].text === "ふつうに書いた"; }, sid));

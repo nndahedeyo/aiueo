@@ -60,3 +60,11 @@ node tests/scale.e2e.js  # 999行の話と41のお題。分けて読み込み・
 ```
 
 署名の部品（sig.js）は jeni と同じものです。
+
+## テスト版
+
+`test/` にテスト版があります（https://nndahedeyo.github.io/aiueo/test/）。本番と話・保存場所・「開いています」の知らせを分けてあるので、混ざりません。確かめたものから本番（`index.html`）へ移します。
+
+```
+P=test/ node tests/e2e.js        # テスト版で試す（features.e2e.js も同じ）
+```
