@@ -29,11 +29,13 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .row{background:var(--card);border:0;border-radius:18px;padding:12px 14px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
 .row .t{min-width:0}.row b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .m{font-size:12px;color:var(--sub)}
-.dots{display:flex;gap:3px;flex-shrink:0}.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}.dots i.on{background:var(--down)}
+.pbar{flex-shrink:0;width:56px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;min-width:4px;background:var(--down);border-radius:99px}
 .fin{font-size:11px;border-radius:99px;padding:2px 9px;background:var(--ok);color:#fff;white-space:nowrap}
 .empty{color:var(--sub);font-size:13px;padding:4px}
 .wrap .topic{position:static;margin:0 auto 4px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .25s ease,opacity .25s ease}
-.deckrow{display:flex;align-items:center;gap:8px;margin-bottom:18px}
+.deckrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.seek{display:flex;align-items:center;gap:10px;margin:0 50px 16px}.seek input{flex:1;min-width:0;accent-color:var(--down);height:24px}.seek span{font-size:12px;color:var(--sub);min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+.seek.one{visibility:hidden}
 .deckrow .topic{flex:1;min-width:0;margin:0}
 .topic.none{cursor:default}.topic.none div{color:var(--sub);font-size:16px}   /* 届いている話がないときも、カードの場所は残す */
 .side{flex-shrink:0;width:42px;padding:0;border:0;background:none;color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
@@ -57,6 +59,7 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .msg.mine{align-items:flex-end}.msg.mine .bb{background:var(--me)}
 .done{text-align:center;color:var(--ok);font-size:12px;margin:10px 0}
 .wait{text-align:center;color:var(--sub);font-size:12px;margin:10px 0}
+.jump{position:absolute;right:max(14px,env(safe-area-inset-right,0px));bottom:calc(84px + env(safe-area-inset-bottom,0px));z-index:3;width:38px;height:38px;border:0;border-radius:50%;background:var(--card);color:var(--ink);font-size:17px;cursor:pointer;box-shadow:0 1px 0 var(--line)}
 .in{display:flex;gap:8px;align-items:flex-end;padding:8px max(10px,env(safe-area-inset-right,0px)) calc(8px + env(safe-area-inset-bottom,0px)) max(10px,env(safe-area-inset-left,0px));background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
 .in textarea{flex:1;border:1.5px solid var(--line);border-radius:20px;background:var(--bg);outline:none;transition:border-color .15s;color:var(--ink);font:inherit;font-size:16px;padding:9px 14px;resize:none;max-height:120px;min-height:40px;box-sizing:border-box}
 .in textarea:focus{border-color:var(--up)}
@@ -80,14 +83,16 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 <script>
 "use strict";
 // あいうえおチャット
-// - 中継のサーバーは置かない。公開の Nostr 中継を通すが、話の中身は「その話のかぎ」を持つ人にしか読めない形に閉じてから出す
+// - 話をあずかるサーバーは置かない。公開の Nostr 中継を通すが、非公開の話の中身は「その話のかぎ」を持つ人にしか読めない形に閉じてから出す
 // - 話のかぎは、受け取る人ひとりだけが開ける形に包んで手渡す（ふたりのかぎ＝ECDH）
 // - 前に書いた人のだれの端末からでも、次の人へ渡せる（書いた人が閉じていても、ほかに開いている人がいれば進む）
-// - だれも開いていないあいだは進まない。遅れるだけで、話は書いた人の端末と中継に残る
-const LEN = 10, MAX = 140, TMAX = 30;            // 10回で完成・1回140字・お題30字
-const T = Object.assign({turn: 30 * 60, ack: 20, fresh: 75, beat: 30, yield: 60, tick: 8000}, window.AIUEO_TEST || {});   // 試験のときだけ短くする
-const TURN = T.turn, PTURN = T.pturn || 5 * 60;   // 公開の話は、開いた人が5分書かなければ、ほかの人の束に戻る                               // 受けた人が書かずにいたら、30分で別の人へ渡し直せる
+// - 公開の話は、かぎを見える形でつけて出す。だれでも読めて、開いている人ならだれでもすぐ続けられる
+const T = Object.assign({turn: 30 * 60, pturn: 5 * 60, ack: 20, fresh: 75, beat: 30, yield: 60, tick: 8000, len: 1000, page: 300}, window.AIUEO_TEST || {});   // 試験のときだけ変える
+const LEN = T.len, MAX = 300, TMAX = 30;          // 1000回で完成・1回300字・お題30字
+const TURN = T.turn, PTURN = T.pturn;              // 非公開：受けた人が30分書かなければ渡し直す。公開：開いた人が5分書かなければ、ほかの人の束に戻る
 const ACK = T.ack, FRESH = T.fresh, BEAT = T.beat; // 受け取りの返事を待つ秒・「開いている」とみなす秒・知らせる間隔
+const PAGE = T.page;                               // 長い話は、この数ずつ分けて読み込む
+const LOCK = 600;                                  // 10分より前に確定した行は、あとから並べ替えない（さかのぼった書き換えを防ぐ）
 const RELAYS = ["wss://relay.damus.io", "wss://nos.lol", "wss://relay.primal.net"];
 const KL = 4140, KH = 24140, KP = 24141, KD = 24142;   // 話（残る）・開いています・だれかいますか・手渡し（残らない）
 const NAMES = "あいうえおかきくけこさしすせそたちつてとなにぬねの".split("");
@@ -96,6 +101,7 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const rnd = a => a[Math.floor(Math.random() * a.length)];
 const now = () => Math.floor(Date.now() / 1000);
+const HEX = /^[0-9a-f]{64}$/;
 const enc = new TextEncoder(), dec = new TextDecoder();
 const cat = (...a) => { const o = new Uint8Array(a.reduce((s, x) => s + x.length, 0)); let i = 0; for (const x of a) { o.set(x, i); i += x.length; } return o; };
 const b64 = u => { let s = ""; for (const x of u) s += String.fromCharCode(x); return btoa(s); };
@@ -111,60 +117,86 @@ async function open(key, str, ad) {
     return JSON.parse(dec.decode(await crypto.subtle.decrypt({name: "AES-GCM", iv: unb64(iv), additionalData: enc.encode(ad)}, k, unb64(ct))));
   } catch (e) { return null; }
 }
+const clean = (v, n) => typeof v === "string" ? v.trim().slice(0, n) : "";
 
 // ---------- この端末にしまうもの ----------
 // k: この端末のかぎ（外に出さない）。st: 関わった話（話のかぎと、読める形にした中身）。out: まだ中継に届いていない記録
+// 話の行は、つながっている行は「前の行」を省き、書いた人の番号は表にして、なるべく小さくしまう
 const STORE = "aiueo.v2";
+const R = {};                                      // 話ごとの、外に出さない作業用（かぎ・自分の番号）
+const dropped = new Set(), delivered = new Set();  // わざと手放した話（合わせるときに戻さない）・中継に届いた記録（送り待ちに戻さない）
 let S = load();
+function norm(x, id) {                             // しまった形 → 使う形
+  x.id = id; x.marks = Array.isArray(x.marks) ? x.marks : [];
+  if (Array.isArray(x.rows)) {
+    const pk = Array.isArray(x.pks) ? x.pks : []; let prev = "";
+    x.c = x.rows.map(r => { const o = {i: r[0], id: r[1], prev: r[2] === null ? prev : r[2], pk: pk[r[3]], at: r[4], text: r[5]}; if (r[2] === null) prev = r[1]; return o; });
+    delete x.rows; delete x.pks;
+  }
+  x.c = Array.isArray(x.c) ? x.c : []; x.lines = []; relink(x, true); return x;
+}
+function pack(s) {                                 // 使う形 → しまう形
+  const pks = [], pi = new Map(), ix = p => { if (!pi.has(p)) { pi.set(p, pks.length); pks.push(p); } return pi.get(p); };
+  const chain = new Set(s.lines.map(l => l.id));
+  const rows = s.lines.map(l => [l.i, l.id, null, ix(l.pk), l.at, l.text])
+    .concat(s.c.filter(y => !chain.has(y.id)).slice(-60).map(y => [y.i, y.id, y.prev, ix(y.pk), y.at, y.text]));
+  return {K: s.K, me: s.me, pub: s.pub || undefined, cpk: s.cpk, held: s.held, topic: s.topic, at: s.at, marks: s.marks.slice(-30), rows, pks};
+}
 function load() {
   let s = null; try { s = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
   const fresh = !s || typeof s.k !== "string";
   if (fresh) s = {k: Sig.newKey(), st: {}, out: []};
-  s.st = s.st || {}; s.out = s.out || []; for (const k in s.st) { s.st[k].id = k; s.st[k].c = s.st[k].c || []; s.st[k].marks = s.st[k].marks || []; s.st[k].lines = s.st[k].lines || []; }
+  s.st = s.st || {}; s.out = Array.isArray(s.out) ? s.out : [];
+  for (const k in s.st) norm(s.st[k], k);
   if (fresh) try { localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {}   // かぎはすぐしまう（同時に開いたほかの画面と同じかぎを使うため）
   return s;
 }
 // しまうときは、同じ端末のほかの画面がしまったものと合わせる（上書きして消さない）
-const dropped = new Set(), delivered = new Set();   // delivered：中継に届いたので、送り待ちに戻さない                         // わざと手放した話（合わせるときに戻さない）
 function merge(o) {
-  if (!o || !o.st) return false; let ch = false;
+  if (!o || !o.st) return false; let any = false;
   for (const k in o.st) {
-    if (dropped.has(k)) continue; const x = o.st[k]; x.id = k; x.c = x.c || []; x.marks = x.marks || []; x.lines = x.lines || [];
-    const s = S.st[k];
-    if (!s) { S.st[k] = x; ch = true; continue; }
-    for (const y of x.c) if (!s.c.some(z => z.id === y.id)) { s.c.push(y); ch = true; }
+    if (dropped.has(k)) continue; let ch = false;
+    const x = norm(o.st[k], k), s = S.st[k];
+    if (!s) { S.st[k] = x; any = true; continue; }
+    const have = new Set(s.c.map(y => y.id));
+    for (const y of x.c) if (!have.has(y.id)) { s.c.push(y); ch = true; }
     for (const m of x.marks) if (!s.marks.some(z => z.id === m.id)) { s.marks.push(m); s.marks.sort((a, b) => a.at - b.at); ch = true; }
     if (x.me && x.me !== s.me) {   // ほかの画面が、この話を自分のかぎで書いていたら、そのかぎにそろえる
       const pk = Sig.hex(Sig.pubkey(Sig.unhex(x.me)));
       if (!s.me || x.c.some(y => y.pk === pk)) { s.me = x.me; delete R[k]; ch = true; }
     }
     if (!s.held && x.held) s.held = x.held;
-    if (ch) relink(s);
+    if (ch) { relink(s); any = true; }
   }
-  for (const e of o.out || []) if (!delivered.has(e.id) && !S.out.some(z => z.id === e.id)) { S.out.push(e); ch = true; }
-  return ch;
+  for (const e of o.out || []) if (e && !delivered.has(e.id) && !S.out.some(z => z.id === e.id)) { S.out.push(e); any = true; }
+  return any;
 }
-function save() {   // 公開の話は、自分が書いたものだけ端末に残す（見ただけの話はしまわない）
+let saveT = 0, lastWritten = null, fullWarned = false;
+function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }   // まとめてしまう（長い話でも重くしない）
+function saveNow() {   // 公開の話は、自分が書いたものだけ端末に残す（見ただけの話はしまわない）
+  clearTimeout(saveT);
   try {
-    let o = null; try { o = JSON.parse(localStorage.getItem(STORE)); } catch (e) {}
-    if (o) { merge(o); if (typeof o.k === "string") S.k = o.k; }   // 話はそれぞれ自分のかぎ（me）を持っているので、端末のかぎがずれても自分の話と分かる
-    const st = {}; for (const k in S.st) if (!S.st[k].pub || !R[k] || wrote(S.st[k])) st[k] = S.st[k];
-    localStorage.setItem(STORE, JSON.stringify({k: S.k, st, out: S.out}));
-  } catch (e) {}
+    const raw = localStorage.getItem(STORE);
+    if (raw && raw !== lastWritten) { try { const o = JSON.parse(raw); merge(o); if (typeof o.k === "string") S.k = o.k; } catch (e) {} }
+    const st = {}; for (const k in S.st) { const s = S.st[k]; if (!s.pub || !R[k] || wrote(s)) st[k] = pack(s); }
+    const str = JSON.stringify({k: S.k, st, out: S.out});
+    localStorage.setItem(STORE, str); lastWritten = str;
+  } catch (e) {
+    if (!fullWarned) { fullWarned = true; toast("この端末の保存がいっぱいで、しまえませんでした（「しくみ」に説明があります）"); }
+  }
 }
 const HERE = Sig.newKey();                         // 「開いています」の番号は、開くたびに作り直す（つながりを追えないように）
 const herePk = Sig.hex(Sig.pubkey(Sig.unhex(HERE)));
-const R = {};                                      // 話ごとの、外に出さない作業用（かぎ・自分の番号）
 async function prep(sid) {
   if (R[sid]) return R[sid];
   const s = S.st[sid], K = Sig.unhex(s.K);
   if (!s.me) s.me = Sig.toKey(await H("me", Sig.unhex(S.k), sid));   // 話ごとに別の自分（ほかの話とつながらない）。話といっしょにしまう
-  const sk = s.me;
-  return R[sid] = {key: await H("key", K), sk, pk: Sig.hex(Sig.pubkey(Sig.unhex(sk)))};
+  return R[sid] = {key: await H("key", K), sk: s.me, pk: Sig.hex(Sig.pubkey(Sig.unhex(s.me)))};
 }
-const sidOf = async K => Sig.hex(await H("sid", K)).slice(0, 32);
+// 話の番号は、話のかぎと「最初の行を書いた人」から作る。最初の行（お題）は、その人にしか書けない
+const sidOf = async (K, cpk) => Sig.hex(cpk ? await H("sid2", K, Sig.unhex(cpk)) : await H("sid", K)).slice(0, 32);
 const PUB = "aiueo-pub";
-const tagsOf = s => s.pub ? [["s", s.id], ["t", PUB], ["k", s.K]] : [["s", s.id]];   // 公開の話は、かぎも見える形で出す（だれでも読めて、だれでも続けられる）
+const tagsOf = s => s.pub ? [["s", s.id], ["t", PUB], ["k", s.K]].concat(s.cpk ? [["c", s.cpk]] : []) : [["s", s.id]];
 
 // ---------- 中継 ----------
 const net = {ws: [], subs: {}, seen: new Set(), up: 0};
@@ -173,38 +205,93 @@ function dial(i, url, fails) {
   let ws; try { ws = new WebSocket(url); } catch (e) { return; }
   net.ws[i] = ws; ws.ok = false;
   const count = () => { net.up = net.ws.filter(w => w && w.ok).length; };
-  ws.onopen = () => { ws.ok = true; fails = 0; count(); for (const id in net.subs) ws.send(JSON.stringify(["REQ", id, ...net.subs[id]])); flush(); beat(true); draw(); };
-  ws.onmessage = m => { let d; try { d = JSON.parse(m.data); } catch (e) { return; } if (d[0] === "EVENT" && d[2]) got(d[2]); if (d[0] === "OK") sent(d[1], d[2]); };
-  ws.onclose = () => { ws.ok = false; count(); draw(); if (net.ws[i] === ws) setTimeout(() => dial(i, url, fails + 1), Math.min(60, 2 ** (fails + 1)) * 1000); };
+  ws.onopen = () => { ws.ok = true; fails = 0; count(); for (const id in net.subs) ws.send(JSON.stringify(["REQ", id, ...net.subs[id]])); flush(); beat(true); for (const id in pagers) pageReq(id, ws, null, 0); if (!pagers.pd) discover(); pump(); draw(); };
+  ws.onmessage = m => {
+    let d; try { d = JSON.parse(m.data); } catch (e) { return; }
+    if (d[0] === "EVENT" && d[2]) { if (pagers[d[1]]) pageSeen(d[1], ws, d[2]); got(d[2], d[1] === "b"); }
+    else if (d[0] === "EOSE" && pagers[d[1]]) pageEose(d[1], ws);
+    else if (d[0] === "OK") sent(d[1], d[2]);
+  };
+  ws.onclose = () => { ws.ok = false; count(); for (const id in pagers) pageGone(id, ws); draw(); if (net.ws[i] === ws) setTimeout(() => dial(i, url, fails + 1), Math.min(60, 2 ** (fails + 1)) * 1000); };
 }
 function sendAll(msg) { const s = JSON.stringify(msg); let n = 0; for (const w of net.ws) if (w && w.ok) { try { w.send(s); n++; } catch (e) {} } return n; }
 function sub(id, ...filters) { net.subs[id] = filters; sendAll(["REQ", id, ...filters]); }
 function pub(ev) { if (ev.kind === KL && !S.out.some(e => e.id === ev.id)) { S.out.push(ev); save(); } sendAll(["EVENT", ev]); }   // 話の記録は、どこかの中継に届くまで手元に残して送り直す
 function flush() { for (const e of S.out) sendAll(["EVENT", e]); }
 function sent(id, ok) { if (ok) delivered.add(id); if (ok && S.out.some(e => e.id === id)) { S.out = S.out.filter(e => e.id !== id); save(); } }
-function subStrands() { const ids = Object.keys(S.st).filter(k => !S.st[k].pub || wrote(S.st[k])); if (ids.length) sub("st", {kinds: [KL], "#s": ids, limit: 1000}); }
+const lastSeen = s => Math.max(s.at || 0, ...s.c.slice(-5).map(y => y.at), ...s.marks.slice(-3).map(m => m.at));
+// 関わった話の続きを受け取る（最後に見たところから）。抜けがあれば、分けて読み込み直す
+function subStrands() {
+  const ids = Object.keys(S.st).filter(k => !S.st[k].pub || wrote(S.st[k]) || S.st[k] === view);
+  if (!ids.length) return;
+  const since = Math.min(...ids.map(k => lastSeen(S.st[k]))) - 600;
+  sub("st", {kinds: [KL], "#s": ids, since: Math.max(0, since)});
+}
+
+// ---------- 分けて読み込む ----------
+// 中継ごとに、新しいほうから PAGE 件ずつさかのぼる（中継ごとの上限の数に左右されないよう、何も来なくなるまで）
+const pagers = {};
+function pageStart(id, filter, max, cb) {
+  pagers[id] = {filter, max, cb, rel: new Map(), timer: 0};
+  for (const w of net.ws) if (w && w.ok) pageReq(id, w, null, 0);
+  if (!pagers[id].rel.size) pageEnd(id);
+}
+function pageReq(id, w, until, pages) {
+  const pg = pagers[id], f = Object.assign({}, pg.filter, {limit: PAGE}); if (until != null) f.until = until;
+  pg.rel.set(w, {n: 0, min: Infinity, until, pages});
+  try { w.send(JSON.stringify(["REQ", id, f])); } catch (e) { pg.rel.get(w).done = true; }
+  clearTimeout(pg.timer); pg.timer = setTimeout(() => pageEnd(id), 15000);
+}
+function pageSeen(id, w, ev) { const r = pagers[id].rel.get(w); if (r) { r.n++; if (ev.created_at < r.min) r.min = ev.created_at; } }
+function pageEose(id, w) {
+  const pg = pagers[id], r = pg.rel.get(w); if (!r || r.done) return;
+  if (r.n > 0 && r.min !== Infinity && (r.until == null || r.min < r.until) && r.pages + 1 < pg.max) return pageReq(id, w, r.min, r.pages + 1);
+  r.done = true; try { w.send(JSON.stringify(["CLOSE", id])); } catch (e) {}
+  if ([...pg.rel.values()].every(x => x.done)) pageEnd(id);
+}
+function pageGone(id, w) { const r = pagers[id].rel.get(w); if (r && !r.done) { r.done = true; if ([...pagers[id].rel.values()].every(x => x.done)) pageEnd(id); } }
+function pageEnd(id) { const pg = pagers[id]; if (!pg) return; clearTimeout(pg.timer); delete pagers[id]; for (const w of net.ws) if (w && w.ok) try { w.send(JSON.stringify(["CLOSE", id])); } catch (e) {} afterDrain(pg.cb); }
+// 公開の話を探す：この1週間ぶんを、さかのぼって（長い話が1つあっても、ほかのお題が埋もれないように）
+function discover() { if (net.up) pageStart("pd", {kinds: [KL], "#t": [PUB], since: now() - 7 * 86400}, 20, () => draw()); }
+// 話を全部読み込む：1つずつ順に
+const bf = {q: [], cur: null};
+function need(sid) {
+  const s = S.st[sid]; if (!s || bf.cur === sid || bf.q.includes(sid)) return; if (s.bfAt && Date.now() - s.bfAt < 30000) return;
+  const mine = x => x && (!x.pub || wrote(x) || x.held);
+  if (!mine(s)) bf.q = bf.q.filter(k => mine(S.st[k]));   // 見ただけの公開の話は、いま見ているものだけ読み込む（前に見ていたものの順番待ちは取り消す）
+  bf.q.push(sid); pump();
+}
+function pump() {
+  if (bf.cur || !net.up) return;
+  while (bf.q.length && !S.st[bf.q[0]]) bf.q.shift();
+  if (!bf.q.length) return;
+  const sid = bf.cur = bf.q.shift(), s = S.st[sid], clAt = s.clAt || 0; s.bfAt = Date.now();
+  pageStart("b", {kinds: [KL], "#s": [sid]}, 1000, () => { bf.cur = null; const x = S.st[sid]; if (x) { x.syncAt = Math.max(clAt, x.clAt || 0) + 1; dirty.add(sid); settle(); } pump(); });
+  draw();
+}
 
 // ---------- 届いた記録 ----------
 const here = new Map();                            // 開いている人の番号 → 最後に見た時刻
-async function got(ev) {
-  if (!ev || typeof ev.id !== "string" || net.seen.has(ev.id)) return; net.seen.add(ev.id);
-  if (ev.kind === KH) { if (ev.pubkey !== herePk && /^[0-9a-f]{64}$/.test(ev.pubkey) && ev.created_at > now() - FRESH) here.set(ev.pubkey, now()); return; }
+async function got(ev, again) {   // again：読み込み直しのときは、前に見送った記録も通す
+  if (!ev || typeof ev.id !== "string" || (net.seen.has(ev.id) && !again)) return; net.seen.add(ev.id);
+  if (ev.kind === KH) { if (ev.pubkey !== herePk && HEX.test(ev.pubkey) && ev.created_at > now() - FRESH) here.set(ev.pubkey, now()); return; }
   if (ev.kind === KP) { if (ev.created_at > now() - FRESH) beat(); return; }
   if (ev.kind === KD) return gotHand(ev);
-  if (ev.kind === KL) return gotStrand(ev);
+  if (ev.kind === KL) { inq.push(ev); if (!draining) drain(); }
 }
-// 手渡しが届いた：自分がまだ書いていない話なら受け取る（受けた印を出す）。もう書いた話なら返す（返した印を出す）
+// 手渡しが届いた：続けて書ける話なら受け取る（受けた印を出す）。書けない話なら返す（返した印を出す）
 async function gotHand(ev) {
   if (!(ev.tags || []).some(t => t[0] === "p" && t[1] === herePk)) return;
   let key; try { key = await H("hand", Sig.shared(HERE, ev.pubkey)); } catch (e) { return; }
-  const o = await open(key, ev.content, herePk); if (!o || !/^[0-9a-f]{64}$/.test(o.k) || !Number.isInteger(o.n) || o.n < 1 || o.n >= LEN) return;
+  const o = await open(key, ev.content, herePk);
+  if (!o || !HEX.test(o.k) || !Number.isInteger(o.n) || o.n < 1 || o.n >= LEN || (o.c != null && !HEX.test(o.c))) return;
   try { merge(JSON.parse(localStorage.getItem(STORE))); } catch (e) {}   // 同じ端末のほかの画面で書いた話なら、それと分かるように
-  const sid = await sidOf(Sig.unhex(o.k)); if (S.st[sid]) await prep(sid);
+  const sid = await sidOf(Sig.unhex(o.k), o.c); if (S.st[sid]) await prep(sid);
   const s = S.st[sid];
   if (s && (done(s) || s.lines.length > o.n || (s.lines.length === o.n && lastMine(s)))) return mark(sid, "pass", o.n);   // 最後に書いたのが自分なら、続けては書かない
-  if (!s) { S.st[sid] = {id: sid, K: o.k, topic: "", lines: [], c: [], marks: [], at: now()}; await prep(sid); subStrands(); }
+  if (!s) { S.st[sid] = {id: sid, K: o.k, cpk: o.c || undefined, topic: "", lines: [], c: [], marks: [], at: now()}; await prep(sid); subStrands(); }
   S.st[sid].held = o.n; save();
-  await mark(sid, "took", o.n); draw();
+  await mark(sid, "took", o.n); need(sid); draw();
 }
 async function mark(sid, t, n) {
   const r = await prep(sid), s = S.st[sid];
@@ -212,40 +299,73 @@ async function mark(sid, t, n) {
   addMark(s, {t, n, here: herePk, at: ev.created_at, id: ev.id}); save(); pub(ev);
 }
 function addMark(s, m) { if (s.marks.some(x => x.id === m.id)) return; s.marks.push(m); s.marks.sort((a, b) => a.at - b.at); if (s.marks.length > 30) s.marks = s.marks.slice(-30); if (m.t === "pass" && trying[s.id] && trying[s.id].to === m.here) delete trying[s.id]; }
-// 候補から、前の行につながる順に並べ直す（どの端末でも同じ結果）
-function relink(s) {
-  const lines = [];
-  for (let n = 0; n < LEN; n++) {
-    const prev = n ? lines[n - 1].id : "";
-    const c = s.c.filter(y => y.i === n && y.prev === prev).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))[0];
+
+// 届いた話の記録は、順に少しずつ処理する（長い話でも画面を止めない）
+const inq = [], dirty = new Set(), waiters = [];
+let draining = false;
+function afterDrain(fn) { if (!fn) return; if (!draining && !inq.length) fn(); else waiters.push(fn); }
+async function drain() {
+  draining = true; let t0 = Date.now();
+  while (inq.length) {
+    try { await take(inq.shift()); } catch (e) {}
+    if (Date.now() - t0 > 14) { settle(); await new Promise(r => setTimeout(r, 0)); t0 = Date.now(); }
+  }
+  settle(); draining = false;
+  while (waiters.length && !inq.length) waiters.shift()();
+}
+async function take(ev) {
+  const tg = n => ((ev.tags || []).find(t => t[0] === n) || [])[1], sid = tg("s");
+  if (typeof sid !== "string") return;
+  if (!S.st[sid] && tg("t") === PUB) try { merge(JSON.parse(localStorage.getItem(STORE))); } catch (e) {}   // 同じ端末のほかの画面で書いた話かもしれない
+  if (!S.st[sid] && tg("t") === PUB && HEX.test(tg("k") || "") && (tg("c") == null || HEX.test(tg("c")))) {   // 公開の話を見つけた
+    if (sid === await sidOf(Sig.unhex(tg("k")), tg("c")) && !S.st[sid]) S.st[sid] = {id: sid, pub: true, K: tg("k"), cpk: tg("c") || undefined, topic: "", lines: [], c: [], marks: [], at: now()};
+  }
+  const s = S.st[sid]; if (!s || ev.created_at > now() + 600) return;
+  if (s.c.some(y => y.id === ev.id) || s.marks.some(m => m.id === ev.id)) return;
+  const r = await prep(sid), o = await open(r.key, ev.content, sid); if (!o || !S.st[sid]) return;
+  if (o.t === "took" || o.t === "pass") {
+    if (typeof o.here !== "string" || !Number.isInteger(o.n) || o.n < cnt(s)) return;   // いまより前の行の印は使わない（確かめもしない）
+    if (!(await Sig.verifyEvent(ev))) return;
+    addMark(s, {t: o.t, n: o.n, here: o.here, at: ev.created_at, id: ev.id}); dirty.add(sid); return;
+  }
+  if (o.t !== "l" || !Number.isInteger(o.i) || o.i < 0 || o.i >= LEN) return;
+  if (!focus(s) && s.cl && o.i + 1 <= s.cl.n) return;   // まだ開いていない公開の話は、いちばん新しい行だけ（残りはカードに出たときに読み込む）
+  const text = clean(o.text, MAX); if (!text) return;
+  if (o.i === 0 && s.cpk && ev.pubkey !== s.cpk) return;   // お題（最初の行）は、話を始めた人のものだけ
+  if (!(await Sig.verifyEvent(ev))) return;
+  const topic = clean(o.topic, TMAX);
+  s.c.push({i: o.i, prev: String(o.prev || ""), text, topic: o.i === 0 ? topic : undefined, pk: ev.pubkey, at: ev.created_at, id: ev.id});
+  if (topic && (s.topicI == null || o.i < s.topicI)) { s.topicI = o.i; if (!s.lines.length) s.topic = topic; }   // 読み込み前でも、お題をカードに出せる
+  if (!s.cl || o.i + 1 > s.cl.n) { s.cl = {n: o.i + 1, pk: ev.pubkey, at: ev.created_at}; s.clAt = Date.now(); }   // 届いたいちばん新しい行（まだ確かめていない）
+  dirty.add(sid);
+}
+const focus = s => !s.pub || wrote(s) || s.held || s === view || s === deck[at] || bf.cur === s.id;
+// 候補から、前の行につながる順に並べ直す（どの端末でも同じ結果）。10分より前に確定した行は動かさない
+function relink(s, all) {
+  const keep = all ? 0 : (i => i < 0 ? s.lines.length : i)(s.lines.findIndex(l => l.at >= now() - LOCK));
+  const lines = s.lines.slice(0, keep), by = new Map();
+  for (const y of s.c) { const a = by.get(y.prev); if (a) a.push(y); else by.set(y.prev, [y]); }
+  while (lines.length < LEN) {
+    const n = lines.length, prev = n ? lines[n - 1].id : "";
+    const c = (by.get(prev) || []).filter(y => y.i === n && (n || !s.cpk || y.pk === s.cpk)).sort((a, b) => a.at - b.at || (a.id < b.id ? -1 : 1))[0];
     if (!c) break; lines.push(c);
   }
-  s.lines = lines; if (lines.length) s.topic = lines[0].topic || "お題なし";
+  s.lines = lines; if (lines.length && lines[0].topic) s.topic = lines[0].topic; if (!s.topic && lines.length) s.topic = "お題なし";
 }
-// 話の記録：かぎで開けて、形が正しいものだけ。どの端末でも同じ結果になるように、前の行につながる候補のうち時刻（同じなら番号）がいちばん早いものを採る
-async function gotStrand(ev) {
-  const tg = n => ((ev.tags || []).find(t => t[0] === n) || [])[1], sid = tg("s");
-  if (!S.st[sid] && tg("t") === PUB) try { merge(JSON.parse(localStorage.getItem(STORE))); } catch (e) {}   // 同じ端末のほかの画面で書いた話かもしれない
-  if (!S.st[sid] && tg("t") === PUB && /^[0-9a-f]{64}$/.test(tg("k") || "") && sid === await sidOf(Sig.unhex(tg("k"))) && !S.st[sid]) { S.st[sid] = {id: sid, pub: true, K: tg("k"), topic: "", lines: [], c: [], marks: [], at: now()}; }   // 公開の話を見つけた
-  const s = S.st[sid]; if (!s) return;
-  if (ev.created_at > now() + 600 || !(await Sig.verifyEvent(ev))) return;
-  const r = await prep(sid), o = await open(r.key, ev.content, sid); if (!o || !S.st[sid]) return;
-  if (o.t === "took" || o.t === "pass") { if (typeof o.here === "string" && Number.isInteger(o.n)) { addMark(s, {t: o.t, n: o.n, here: o.here, at: ev.created_at, id: ev.id}); save(); draw(); } return; }
-  if (o.t !== "l" || !Number.isInteger(o.i) || o.i < 0 || o.i >= LEN || typeof o.text !== "string") return;
-  const text = o.text.trim().slice(0, MAX); if (!text) return;
-  addLine(sid, {i: o.i, prev: String(o.prev || ""), text, topic: o.i === 0 ? String(o.topic || "").trim().slice(0, TMAX) : "", pk: ev.pubkey, at: ev.created_at, id: ev.id});
-}
-function addLine(sid, x) {
-  const s = S.st[sid]; if (s.c.some(y => y.id === x.id)) return;
-  s.c.push(x); if (s.c.length > 60) s.c = s.c.slice(-60);
-  const was = s.lines.map(l => l.id), mineBefore = wrote(s);
-  relink(s);
-  const lines = s.lines;
-  if (lines.map(l => l.id).join() === was.join()) return save();
-  s.at = now();
-  if (!wrote(s) && !mineBefore && s.held && s.lines.length > s.held) { dropped.add(sid); delete S.st[sid]; save(); subStrands(); return draw(); }   // 受けたが書かなかった話は、ほかの人が進めたら手放す
-  if (mineBefore && !wrote(s)) toast("同時に書いた人がいて、そちらが先になりました");
-  save(); if (mineBefore && was.length < LEN && done(s)) toast("「" + s.topic + "」ができあがりました"); draw();
+function settle() {
+  if (!dirty.size) return;
+  for (const sid of [...dirty]) {
+    dirty.delete(sid); const s = S.st[sid]; if (!s) continue;
+    const was = s.lines.length, wasLast = was ? s.lines[was - 1].id : "", mineBefore = wrote(s);
+    relink(s);
+    if (s.lines.length < (s.cl ? s.cl.n : 0) && !(s.syncAt >= s.clAt) && (mineBefore || s.held || s === view || s === deck[at])) need(sid);   // 抜けがあるので読み込み直す
+    if (s.lines.length === was && (was ? s.lines[was - 1].id : "") === wasLast) continue;
+    s.at = now();
+    if (!wrote(s) && !mineBefore && s.held && s.lines.length > s.held) { dropped.add(sid); delete S.st[sid]; subStrands(); continue; }   // 受けたが書かなかった話は、ほかの人が進めたら手放す
+    if (mineBefore && !wrote(s)) toast("同時に書いた人がいて、そちらが先になりました");
+    if (mineBefore && was < LEN && done(s)) toast("「" + s.topic + "」が" + LEN + "回つながって、できあがりました");
+  }
+  save(); draw();
 }
 
 // ---------- 話のようす ----------
@@ -253,22 +373,32 @@ const done = s => s.lines.length >= LEN;
 const wrote = s => !!(R[s.id] && s.lines.some(l => l.pk === R[s.id].pk));
 const lastMine = s => !!(R[s.id] && s.lines.length && s.lines[s.lines.length - 1].pk === R[s.id].pk);
 const lastAt = s => s.lines.length ? s.lines[s.lines.length - 1].at : 0;
-// 次の人が書いているところか（受けた印があり、30分たっていない）
-function holder(s) { const m = s.marks.filter(m => m.n === s.lines.length).pop(); return m && m.t === "took" && now() - m.at < (s.pub ? PTURN : TURN) ? m : null; }
-// 受ける束：手渡されて、まだ書いておらず、そのあと話が進んでいないもの
-// 公開の話は、だれかが開いて書いているところ（5分）でなければ、だれでも受けられる
-const pool = () => Object.values(S.st).filter(s => s.lines.length && !done(s) && !lastMine(s) && (s.pub ? !(holder(s) && holder(s).here !== herePk) : s.held && s.lines.length === s.held));
+// 読み込みが済んでいるか：届いたいちばん新しい行まで、つながっている（または、読み込み直したあと）
+const ready = s => s.lines.length >= (s.cl ? s.cl.n : 0) || s.syncAt >= s.clAt;
+const cnt = s => ready(s) ? s.lines.length : Math.max(s.lines.length, s.cl ? s.cl.n : 0);
+// 次の人が書いているところか（受けた印があり、時間がたっていない）
+function holder(s) { const n = cnt(s), m = s.marks.filter(m => m.n === n).pop(); return m && m.t === "took" && now() - m.at < (s.pub ? PTURN : TURN) ? m : null; }
+// 受ける束：
+//  非公開：手渡されて、読み込みが済み、そのあと話が進んでいないもの
+//  公開：最後に書いたのが自分でなく、だれかが開いて書いているところ（5分）でなければ、だれでも
+function pool() {
+  return Object.values(S.st).filter(s => {
+    const n = cnt(s); if (!n || n >= LEN) return false;
+    if (s.pub) { const lp = ready(s) ? s.lines[n - 1].pk : s.cl && s.cl.pk; if (R[s.id] && lp === R[s.id].pk) return false; const h = holder(s); return !(h && h.here !== herePk); }
+    return s.held && ready(s) && s.lines.length === s.held && !lastMine(s);
+  });
+}
 
-// ---------- 手渡し ----------
+// ---------- 手渡し（非公開） ----------
 // 前に書いた人の端末が、次の人を探して渡す。いちばん最後に書いた人を少し優先し、ほかの人は少し待ってから（重なりを減らす）
 const trying = {};
 let pinged = 0;
 async function handTick() {
   if (!net.up) return;
   for (const sid of Object.keys(S.st)) {
-    const s = S.st[sid]; if (s.pub) continue;   // 公開の話は手渡さない（受ける人が自分で取りに来る）
+    const s = S.st[sid]; if (!s || s.pub) continue;   // 公開の話は手渡さない（受ける人が自分で取りに来る）
     await prep(sid);
-    if (!wrote(s) || done(s) || holder(s)) continue;   // 書いたことのある人だけが渡す
+    if (!wrote(s) || done(s) || !ready(s) || holder(s)) continue;   // 書いたことのある人だけが渡す
     const t = trying[sid]; if (t && now() - t.at < ACK) continue;
     const n = s.lines.length, last = s.lines[n - 1], since = Math.max(lastAt(s), ...s.marks.filter(m => m.n === n).map(m => m.t === "took" ? m.at + TURN : m.at));
     if (last.pk !== R[sid].pk && now() - since < T.yield * (1 + (S.k.charCodeAt(0) % 30) / 60)) continue;   // 端末ごとに少しずらす
@@ -281,8 +411,9 @@ async function handTick() {
   }
 }
 async function hand(sid, to) {
-  const tmp = Sig.newKey(), key = await H("hand", Sig.shared(tmp, to));
-  pub(await Sig.signEvent({kind: KD, tags: [["p", to]], content: await seal(key, {k: S.st[sid].K, n: S.st[sid].lines.length}, to)}, tmp));
+  const s = S.st[sid], tmp = Sig.newKey(), key = await H("hand", Sig.shared(tmp, to));
+  const o = {k: s.K, n: s.lines.length}; if (s.cpk) o.c = s.cpk;
+  pub(await Sig.signEvent({kind: KD, tags: [["p", to]], content: await seal(key, o, to)}, tmp));
 }
 async function ping() { pub(await Sig.signEvent({kind: KP, tags: [["t", "aiueo"]]}, Sig.newKey())); }
 // 開いているあいだだけ「開いています」を知らせる（受け取れる人として選ばれる）
@@ -290,103 +421,159 @@ let beatAt = 0;
 async function beat(force) { if (document.visibilityState !== "visible" || (!force && Date.now() - beatAt < 5000)) return; beatAt = Date.now(); pub(await Sig.signEvent({kind: KH, tags: [["t", "aiueo"]]}, HERE)); }
 
 // ---------- 書く ----------
-async function writeLine(sid, text, topic) {
+async function writeLine(sid, text) {
   const s = S.st[sid], r = await prep(sid), n = s.lines.length, prev = n ? s.lines[n - 1].id : "";
-  const o = {t: "l", i: n, prev, text}; if (n === 0) o.topic = topic;
+  const o = {t: "l", i: n, prev, text, topic: s.topic};   // お題は毎行に入れる（長い話でも、最後の行だけでカードに出せる）
   const ev = await Sig.signEvent({kind: KL, tags: tagsOf(s), content: await seal(r.key, o, sid)}, r.sk);
-  addLine(sid, {i: n, prev, text, topic: n === 0 ? topic : "", pk: r.pk, at: ev.created_at, id: ev.id}); pub(ev); delete trying[sid]; setTimeout(handTick, 300);
+  s.c.push({i: n, prev, text, topic: n === 0 ? s.topic : undefined, pk: r.pk, at: ev.created_at, id: ev.id});
+  if (!s.cl || n + 1 > s.cl.n) { s.cl = {n: n + 1, pk: r.pk, at: ev.created_at}; s.clAt = Date.now(); }
+  dirty.add(sid); settle(); saveNow(); pub(ev); delete trying[sid]; setTimeout(handTick, 300);
 }
 async function startStrand(topic, text, pub) {
-  const K = crypto.getRandomValues(new Uint8Array(32)), sid = await sidOf(K);
-  S.st[sid] = {id: sid, pub: !!pub, K: Sig.hex(K), topic, lines: [], c: [], marks: [], at: now()}; save(); subStrands();
-  await writeLine(sid, text, topic);
+  const K = crypto.getRandomValues(new Uint8Array(32)), me = Sig.newKey(), cpk = Sig.hex(Sig.pubkey(Sig.unhex(me))), sid = await sidOf(K, cpk);
+  S.st[sid] = {id: sid, pub: !!pub, K: Sig.hex(K), me, cpk, topic, lines: [], c: [], marks: [], at: now()}; await prep(sid); subStrands();
+  await writeLine(sid, text);
 }
 
 // ---------- 画面 ----------
 let deck = [], at = 0, mode = null, view = null;
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
-const dots = s => `<span class="dots">${Array.from({length: LEN}, (_, i) => `<i class="${i < s.lines.length ? "on" : ""}"></i>`).join("")}</span>`;
-function nm(s, pk) { const order = []; for (const l of s.lines) if (!order.includes(l.pk)) order.push(l.pk); return NAMES[order.indexOf(pk) % NAMES.length]; }
-function state(s) { if (done(s)) return "できあがり"; return `${s.lines.length}/${LEN}・` + (holder(s) ? "次の人が書いています" : s.pub ? "だれかが受けるのを待っています" : "次に開いている人を待っています"); }
-function draw() { if ($("chat").hidden && !swipe.on) home(); else if (view && mode === "read") chat(view, "read", true); else if (mode === "info") info(); }
+const pbar = s => `<span class="pbar"><i style="width:${Math.min(100, cnt(s) / LEN * 100)}%"></i></span>`;
+// 名無しの「あ」から順に。26人目からは「あ2」のように数字をつける
+function names(s) { const m = new Map(); for (const l of s.lines) if (!m.has(l.pk)) { const j = m.size; m.set(l.pk, NAMES[j % NAMES.length] + (j >= NAMES.length ? Math.floor(j / NAMES.length) + 1 : "")); } return m; }
+function state(s) { if (done(s)) return "できあがり"; return `${cnt(s)}/${LEN}・` + (holder(s) ? "次の人が書いています" : s.pub ? "だれかが受けるのを待っています" : "次に開いている人を待っています"); }
+let drawT = 0;
+function draw() { if (drawT) return; drawT = setTimeout(() => { drawT = 0; drawNow(); }, 120); }   // 続けて届いても、まとめて描く
+function drawNow() {
+  if ($("chat").hidden) { if (!swipe.on && !seeking) home(); }
+  else if (mode === "info") { if (info.up !== net.up) info(); }   // 読んでいるあいだは、つながりが変わったときだけ描き直す
+  else if (view && (mode === "read" || mode === "recv")) paintTrack();
+}
 function home() {
   const mine = Object.values(S.st).filter(s => wrote(s)).sort((a, b) => done(a) - done(b) || b.at - a.at);
-  syncDeck(); const n = deck.length, cur = deck[at];
+  syncDeck(); const n = deck.length;
   $("home").innerHTML = `
     <div class="top"><h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1><button class="how" data-act="info"><span class="net ${net.up ? "on" : ""}"></span>しくみ</button></div>
-    <p class="lead">知らないだれかの話を受けとって、続きを書いて、次の人へ。10回つながると、ひとつの話ができあがります。</p>
-    <div class="deckrow"><button class="side" data-act="prev" aria-label="戻す" ${cur && at > 0 ? "" : "disabled"}><i>←</i><small>戻す</small></button>${cur ? `<div class="topic" id="card"><small>お題・${cur.pub ? "公開" : "非公開"}・${cur.lines.length}/${LEN}</small><div>${esc(cur.topic)}</div></div>` : `<div class="topic none"><small>お題</small><div>いまは届いていません</div></div>`}<button class="side" data-act="next" aria-label="飛ばす" ${cur ? "" : "disabled"}><i>→</i><small>飛ばす</small></button></div>
+    <p class="lead">知らないだれかの話を受けとって、続きを書いて、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
+    <div class="deckrow"><button class="side" data-act="prev" aria-label="戻す"><i>←</i><small>戻す</small></button><div id="cardbox" style="flex:1;min-width:0"></div><button class="side" data-act="next" aria-label="飛ばす"><i>→</i><small>飛ばす</small></button></div>
+    <div class="seek ${n > 1 ? "" : "one"}"><input id="seek" type="range" min="1" max="${Math.max(n, 1)}" value="${at + 1}" aria-label="お題を選ぶ"><span id="pos"></span></div>
     <div class="btns">
       <button class="big down" data-act="recv" ${n ? "" : "disabled"}><span class="ar">↓</span>受ける<small>${n ? "話が届いています" : "開いているあいだに届きます"}</small></button>
       <button class="big up" data-act="start"><span class="ar">↑</span>送る<small>新しく話を始める</small></button>
     </div>
     <h2>関わった話</h2>
-    <div class="list">${mine.map(s => `<button class="row" data-open="${s.id}"><span class="t"><b>${esc(s.topic)}</b><span class="m">${s.pub ? "公開・" : ""}${state(s)}</span></span>${done(s) ? `<span class="fin">完成</span>` : dots(s)}</button>`).join("") || `<p class="empty">まだありません。</p>`}</div>`;
-  if ($("card")) swipe($("card"));
+    <div class="list">${mine.map(s => `<button class="row" data-open="${s.id}"><span class="t"><b>${esc(s.topic)}</b><span class="m">${s.pub ? "公開・" : ""}${state(s)}</span></span>${done(s) ? `<span class="fin">完成</span>` : pbar(s)}</button>`).join("") || `<p class="empty">まだありません。</p>`}</div>`;
+  paintCard();
 }
-function syncDeck() { const p = pool(), cur = deck[at]; deck = deck.filter(s => p.includes(s)); p.filter(s => !deck.includes(s)).sort((a, b) => !!a.pub - !!b.pub || b.at - a.at).slice(0, 40).forEach(s => deck.push(s)); at = cur && deck.includes(cur) ? deck.indexOf(cur) : Math.min(at, Math.max(deck.length - 1, 0)); }
+// お題のカードだけを描き直す（つまみを動かしているあいだも止まらない）
+function paintCard() {
+  const cur = deck[at], box = $("cardbox"); if (!box) return;
+  box.innerHTML = cur ? `<div class="topic" id="card"><small>お題・${cur.pub ? "公開" : "非公開"}・${cnt(cur)}/${LEN}</small><div>${esc(cur.topic || "…")}</div></div>` : `<div class="topic none"><small>お題</small><div>いまは届いていません</div></div>`;
+  document.querySelector('[data-act="prev"]').disabled = !cur || at === 0;
+  document.querySelector('[data-act="next"]').disabled = !cur || at >= deck.length - 1;
+  const sk = $("seek"); if (sk && !seeking) { sk.max = Math.max(deck.length, 1); sk.value = at + 1; }
+  $("pos").textContent = deck.length > 1 ? `${at + 1} / ${deck.length}` : "";
+  if ($("card")) swipe($("card"));
+  clearTimeout(paintCard.t);   // いま見ているお題は、少し止まったら先に読み込んでおく（つまみで流しているあいだは読み込まない）
+  if (cur && !ready(cur)) paintCard.t = setTimeout(() => { if (deck[at] === cur && !ready(cur)) need(cur.id); }, 400);
+}
+function syncDeck() {
+  const p = pool(), cur = deck[at], key = s => s.cl ? s.cl.at : lastAt(s);
+  deck = deck.filter(s => p.includes(s));
+  p.filter(s => !deck.includes(s)).sort((a, b) => !!a.pub - !!b.pub || key(b) - key(a)).slice(0, Math.max(0, 300 - deck.length)).forEach(s => deck.push(s));
+  at = cur && deck.includes(cur) ? deck.indexOf(cur) : Math.min(at, Math.max(deck.length - 1, 0));
+}
 
 let pickPub = false;   // 新しく始めるとき：はじめは非公開
-function chat(s, m, keep) {
-  const t0 = $("txt"), draft = keep && t0 ? t0.value : "";
+function chat(s, m) {
   mode = m; view = s;
   const write = m === "recv" || m === "new";
-  if (keep && write) return;   // 書いているあいだは画面を作り直さない
-  const k = s && s.id;
   $("chat").innerHTML = `
     <button class="back" data-act="close" aria-label="トップへ戻る">←</button>
-    <div class="body" id="body"><div class="track">
+    <div class="body" id="body"><div class="track" id="track">
       ${m === "new" ? `<div class="topic"><small>お題（なくてもよい）</small><div><input id="tp" class="tp" maxlength="${TMAX}" placeholder="${esc(rnd(TOPICS))}"></div></div>
-      <div class="pick" role="radiogroup"><button role="radio" data-pub="0" aria-checked="${!pickPub}">非公開<small>関わった人だけが読める。届くのに時間がかかることがある</small></button><button role="radio" data-pub="1" aria-checked="${pickPub}">公開<small>だれでも読めて、開いている人がすぐ続けられる</small></button></div>`
-        : `<div class="topic"><div>${esc(s.topic)}</div></div>
-      ${s.lines.map(l => { const mine = R[k] && l.pk === R[k].pk; return `<div class="msg ${mine ? "mine" : ""}">${mine ? "" : `<div class="who">名無しの${nm(s, l.pk)}</div>`}<div class="bb">${esc(l.text)}</div></div>`; }).join("")}
-      ${done(s) ? `<div class="done">10回つながって、できあがりました</div>` : m === "read" ? `<div class="wait">${state(s)}</div>` : ""}`}
+      <div class="pick" role="radiogroup"><button role="radio" data-pub="0" aria-checked="${!pickPub}">非公開<small>関わった人だけが読める。届くのに時間がかかることがある</small></button><button role="radio" data-pub="1" aria-checked="${pickPub}">公開<small>だれでも読めて、開いている人がすぐ続けられる</small></button></div>` : ""}
     </div></div>
+    <button class="jump" id="jump" data-act="jump" aria-label="いちばん新しいところへ" hidden>↓</button>
     ${write ? `<div class="cnt" id="cnt">0/${MAX}</div><div class="in"><textarea id="txt" rows="1" maxlength="${MAX}" placeholder="${m === "new" ? "最初のひとことを書く" : "続きを書いて、次の人へ"}"></textarea><button class="send" data-act="send" disabled aria-label="送る">↑</button></div>` : ""}`;
   $("chat").hidden = false;
-  const b = $("body"); b.scrollTop = b.scrollHeight;
-  const t = $("txt");
-  if (m === "recv") { s.openN = s.lines.length; if (s.pub && !(holder(s) && holder(s).here === herePk)) mark(s.id, "took", s.lines.length); }   // 公開の話：開いたことを知らせて、ほかの人の束から5分外す
-  if (t) { if (draft) t.value = draft; t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; $("cnt").textContent = t.value.length + "/" + MAX; document.querySelector(".send").disabled = !t.value.trim(); }); }
+  const t = $("txt"), b = $("body");
+  if (t) t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; $("cnt").textContent = t.value.length + "/" + MAX; updSend(); });
+  b.addEventListener("scroll", updJump, {passive: true});
+  if (m === "recv") s.openN = null;
+  if (s) { if (!ready(s)) need(s.id); subStrands(); paintTrack(true); }
 }
-// しくみ：公開と非公開・届くまでの時間・外に出るもの・つながり
+// 話の中身だけを描き直す（書きかけは消さない。いちばん下を見ていたら、下についていく）
+function paintTrack(first) {
+  const s = view, b = $("body"), tr = $("track"); if (!s || !tr) return;
+  const stick = first || b.scrollHeight - b.scrollTop - b.clientHeight < 80, me = R[s.id] && R[s.id].pk, nm = names(s), ok = ready(s);
+  tr.innerHTML = `<div class="topic"><div>${esc(s.topic || "…")}</div></div>
+    ${s.lines.map(l => { const mine = l.pk === me; return `<div class="msg ${mine ? "mine" : ""}">${mine ? "" : `<div class="who">名無しの${nm.get(l.pk)}</div>`}<div class="bb">${esc(l.text)}</div></div>`; }).join("")}
+    ${!ok ? `<div class="wait">前の話を読み込んでいます…（${s.lines.length}/${cnt(s)}）</div>` : done(s) ? `<div class="done">${LEN}回つながって、できあがりました</div>` : mode === "read" ? `<div class="wait">${state(s)}</div>` : ""}`;
+  if (mode === "recv" && ok && s.openN == null) {   // 読み込みが済んだところで、続きを書ける番になる
+    s.openN = s.lines.length;
+    if (s.pub && !(holder(s) && holder(s).here === herePk)) mark(s.id, "took", s.lines.length);   // 公開の話：開いたことを知らせて、ほかの人の束から5分外す
+  }
+  if (stick) b.scrollTop = b.scrollHeight;
+  updJump(); updSend();
+}
+function updJump() { const b = $("body"), j = $("jump"); if (b && j) j.hidden = b.scrollHeight - b.scrollTop - b.clientHeight < 200; }
+function updSend() {
+  const t = $("txt"), btn = document.querySelector(".send"); if (!t || !btn) return;
+  const wait = mode === "recv" && view && !ready(view);
+  t.placeholder = wait ? "前の話を読み込んでいます…" : mode === "new" ? "最初のひとことを書く" : "続きを書いて、次の人へ";
+  btn.disabled = wait || !t.value.trim();
+}
+// しくみ：公開と非公開・届くまでの時間・長さと送り方・外に出るもの・つながり
 function info() {
-  mode = "info"; view = null;
+  mode = "info"; view = null; info.up = net.up;
   $("chat").innerHTML = `
     <button class="back" data-act="close" aria-label="トップへ戻る">←</button>
     <div class="body"><div class="track info">
       <h3>公開と非公開</h3>
       <p>話を始めるときに選べます（はじめは非公開）。</p>
-      <p><b>公開</b>：だれでも読めます。開いている人ならだれでも、すぐ続きを書けます。だれかが開くと、5分のあいだは、ほかの人の「受ける」から外れます。</p>
+      <p><b>公開</b>：だれでも読めます。開いている人ならだれでも、すぐ続きを書けます。だれかが開くと、5分のあいだは、ほかの人の「受ける」から外れます。だれでも書けるので、荒らされることもあります。全員の画面から消す仕組みはありません。</p>
       <p><b>非公開</b>：その話に関わった人だけが読めます。</p>
       <h3>届くまでの時間（非公開）</h3>
       <p>話をあずかるサーバーを置いていないので、<b>渡す人と受ける人がどちらもこの画面を開いているときだけ届きます。</b>次の人を探して渡すのは、その話に前に書いた人のだれかの端末です。人が少ないうちは、次の人に渡るまで数分から数日かかることがあります。遅れるだけで、話はなくなりません。</p>
+      <h3>長さと送り方</h3>
+      <p>1つの話は${LEN}回まで、1回は${MAX}字まで、お題は${TMAX}字までです。同じ人が続けて書くことはできません。</p>
+      <p>届いているお題は、←→・左右のスワイプ・カードの下のつまみで、すばやく送れます。長い話は、開いたときに分けて読み込みます。</p>
       <h3>外に出るもの</h3>
-      <p>公開の中継（Nostr）を通ります。非公開の話の中身は、関わる人だけが読める形に閉じてから出します。どちらの話でも、書いた人は話ごとに作り直す番号で表され、名前は使いません。中継には、つないだ端末のネットの住所（IP）が見えます。</p>
-      <p>この端末のデータを消すと、関わった話も見られなくなります。</p>
+      <p>公開の中継（Nostr）を通ります。非公開の話の中身は、関わる人だけが読める形に閉じてから出します。どちらの話でも、書いた人は話ごとに作り直す番号で表され、名前は使いません。中継には、つないだ端末のネットの住所（IP）が見えます。書いたものは中継に残り、あとから消せません。</p>
+      <p>関わった話はこの端末にしまいます。この端末のデータを消すと、関わった話も見られなくなります。長い話をたくさん持つと、ブラウザの保存の上限（多くは5MBほど）に近づき、いっぱいになると知らせが出ます。</p>
       <h3>いまのつながり</h3>
       <p><span class="net ${net.up ? "on" : ""}"></span>${net.up ? "つながっています" : "つながっていません（つながると、続きから動きます）"}</p>
     </div></div>`;
   $("chat").hidden = false;
 }
-function closeChat() { $("chat").hidden = true; mode = view = null; home(); }
+function closeChat() { $("chat").hidden = true; mode = view = null; subStrands(); home(); }
 const drafting = () => { const t = $("txt"), p = $("tp"); return !!((t && t.value.trim()) || (p && p.value.trim())); };
 function recv() { syncDeck(); if (!deck.length) return toast("いまは届いていません"); chat(deck[at], "recv"); }
+// お題を送る：すばやく続けて押したら、動きを省いてすぐ次へ
+let flipping = 0, seeking = false;
 function flip(d) {
   const nx = at + d;
   if (nx < 0) return slideBack();
   if (nx >= deck.length) { toast("いま届いている話は、ここまでです"); return slideBack(); }
-  const tr = $("card"); if (!tr) return; tr.style.transform = `translateX(${d > 0 ? -110 : 110}%)`; tr.style.opacity = 0;
-  setTimeout(() => { at = nx; home(); const t2 = $("card"); if (!t2) return; t2.style.transition = "none"; t2.style.transform = `translateX(${d > 0 ? 40 : -40}%)`; t2.style.opacity = 0; requestAnimationFrame(() => { t2.style.transition = ""; t2.style.transform = ""; t2.style.opacity = 1; }); }, 180);
+  at = nx;   // 位置はすぐ進める（動きは見た目だけ）
+  const tr = $("card");
+  if (!tr || flipping) { clearTimeout(flipping); flipping = 0; return paintCard(); }
+  tr.style.transition = "transform .12s ease,opacity .12s ease"; tr.style.transform = `translateX(${d > 0 ? -110 : 110}%)`; tr.style.opacity = 0;
+  flipping = setTimeout(() => { flipping = 0; paintCard(); const t2 = $("card"); if (!t2) return; t2.style.transition = "none"; t2.style.transform = `translateX(${d > 0 ? 30 : -30}%)`; t2.style.opacity = 0; requestAnimationFrame(() => { t2.style.transition = "transform .12s ease,opacity .12s ease"; t2.style.transform = ""; t2.style.opacity = 1; }); }, 110);
 }
 function slideBack() { const tr = $("card"); if (tr) { tr.style.transform = ""; tr.style.opacity = 1; } }
 function swipe(el) {
   let x0 = null, y0 = 0, dx = 0;
   el.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = 0; swipe.on = true; });
   el.addEventListener("pointermove", e => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) < Math.abs(e.clientY - y0)) return; el.style.transition = "none"; el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; el.style.opacity = 1 - Math.min(Math.abs(dx) / 400, .5); });
-  const end = () => { if (x0 === null) return; el.style.transition = ""; x0 = null; swipe.on = false; if (dx < -80) flip(1); else if (dx > 80 && at > 0) flip(-1); else slideBack(); };
+  const end = () => { if (x0 === null) return; el.style.transition = ""; x0 = null; swipe.on = false; if (dx < -60) flip(1); else if (dx > 60 && at > 0) flip(-1); else slideBack(); };
   el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); el.addEventListener("pointerleave", end);
 }
+// つまみ：動かしたところのお題がすぐ出る
+document.addEventListener("input", e => { if (e.target.id !== "seek") return; seeking = true; at = Math.min(Math.max(+e.target.value - 1, 0), Math.max(deck.length - 1, 0)); paintCard(); });
+document.addEventListener("change", e => { if (e.target.id === "seek") seeking = false; });
+document.addEventListener("pointerup", () => { if (seeking) { seeking = false; draw(); } });
 let busy = false;
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act],[data-open],[data-pub]"); if (!b) return;
@@ -399,12 +586,14 @@ document.addEventListener("click", async e => {
   if (a === "info") return info();
   if (a === "next") return flip(1);
   if (a === "prev") return flip(-1);
+  if (a === "jump") { const bd = $("body"); bd.scrollTop = bd.scrollHeight; return updJump(); }
   if (a === "send") {
-    const v = $("txt").value.trim().slice(0, MAX); if (!v || busy) return; busy = true;
+    const v = clean($("txt").value, MAX); if (!v || busy) return; busy = true;
     try {
-      if (mode === "new") { await startStrand(($("tp").value || "").trim().slice(0, TMAX) || "お題なし", v, pickPub); toast(pickPub ? "書きました。開いている人ならだれでも続けられます" : "書きました。次に開いている人へ渡ります"); return closeChat(); }
-      const k = view && view.id;
-      if (mode === "recv" && k && S.st[k] === view && !done(view) && !lastMine(view) && view.lines.length === view.openN) { await writeLine(k, v); toast(done(view) ? "10回つながって、できあがりました" : "書きました。次に開いている人へ渡ります"); return closeChat(); }
+      if (mode === "new") { await startStrand(clean($("tp").value, TMAX) || "お題なし", v, pickPub); toast(pickPub ? "書きました。開いている人ならだれでも続けられます" : "書きました。次に開いている人へ渡ります"); return closeChat(); }
+      const s = view;
+      if (mode === "recv" && s && S.st[s.id] === s && ready(s) && !done(s) && !lastMine(s) && s.lines.length === s.openN) { await writeLine(s.id, v); toast(done(s) ? LEN + "回つながって、できあがりました" : s.pub ? "書きました。開いている人ならだれでも続けられます" : "書きました。次に開いている人へ渡ります"); return closeChat(); }
+      if (mode === "recv" && s && !ready(s)) return toast("前の話を読み込んでいます。少し待ってください");
       toast("この話は、もう先へ進んでいます"); return closeChat();
     } finally { busy = false; }
   }
@@ -416,7 +605,11 @@ document.addEventListener("click", async e => {
   c.addEventListener("pointermove", e => { if (x0 === null || drafting()) return; dx = e.clientX - x0; dy = e.clientY - y0; if (dx > 0 && dx > Math.abs(dy)) { c.style.transition = "none"; c.style.transform = `translateX(${dx}px)`; } });
   const end = () => { if (x0 === null) return; x0 = null; c.style.transition = "transform .2s ease"; if (!drafting() && dx > 80 && dx > Math.abs(dy)) { c.style.transform = "translateX(100%)"; setTimeout(() => { closeChat(); c.style.transition = "none"; c.style.transform = ""; }, 200); } else c.style.transform = ""; };
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
-  document.addEventListener("keydown", e => { if (e.key === "Escape" && !c.hidden && !drafting()) closeChat(); });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape" && !c.hidden && !drafting()) return closeChat();
+    if (!c.hidden || e.target.closest("input,textarea") || e.altKey || e.ctrlKey || e.metaKey) return;   // トップでは ← → でお題を送る
+    if (e.key === "ArrowRight") { e.preventDefault(); flip(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); flip(-1); }
+  });
 })();
 
 // ---------- はじまり ----------
@@ -425,15 +618,17 @@ document.addEventListener("click", async e => {
   home();
   sub("here", {kinds: [KH, KP], "#t": ["aiueo"], since: now() - 5});
   sub("hand", {kinds: [KD], "#p": [herePk], since: now() - 60});
-  sub("pub", {kinds: [KL], "#t": [PUB], since: now() - 7 * 86400, limit: 500});   // 公開の話（この1週間）
+  sub("pub", {kinds: [KL], "#t": [PUB], since: now() - 60});   // 公開の話の新しい行（さかのぼる分は discover で）
   subStrands();
+  for (const s of Object.values(S.st)) if (s.held && s.lines.length < s.held) need(s.id);   // 受けたが読み込みが途中の話
   connect();
   setInterval(() => { beat(true); }, BEAT * 1000);
   setInterval(() => { handTick(); for (const [p, t] of here) if (now() - t > FRESH) here.delete(p); }, T.tick + Math.floor(Math.random() * T.tick / 2));
-  setInterval(() => { if ($("chat").hidden && !swipe.on) home(); }, 30000);   // 「書いています／待っています」の表示を時間に合わせる
+  setInterval(() => { if ($("chat").hidden && !swipe.on && !seeking) home(); }, 30000);   // 「書いています／待っています」の表示を時間に合わせる
   window.addEventListener("storage", async e => { if (e.key !== STORE) return; let o = null; try { o = JSON.parse(e.newValue); } catch (x) {} if (o && merge(o)) { for (const sid of Object.keys(S.st)) await prep(sid); subStrands(); draw(); } });   // 同じ端末のほかの画面で書いたものも映す
-  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { beat(true); handTick(); } });
-  window.__aiueo = {S: () => S, here, net, herePk, handTick, R, pool};   // 試験のための窓（動きは変えない）
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { beat(true); handTick(); } else saveNow(); });
+  window.addEventListener("pagehide", saveNow);
+  window.__aiueo = {S: () => S, here, net, herePk, handTick, R, pool, ready, cnt, saveNow};   // 試験のための窓（動きは変えない）
 })();
 </script>
 </body>

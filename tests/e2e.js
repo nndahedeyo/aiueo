@@ -9,7 +9,7 @@ async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() -
 
 // ---- まねの中継：残る種類はしまい、残らない種類（20000〜29999）は、いまつながっている人に流すだけ ----
 const store = [], subs = new Set(); let down = false, realSockets = 0, sockets = 0;
-const match = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) &&
+const match = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) && (f.until == null || e.created_at <= f.until) &&
   Object.keys(f).filter(k => k[0] === "#").every(k => (e.tags || []).some(t => t[0] === k.slice(1) && f[k].includes(t[1])));
 async function relay(ws) {
   sockets++;
@@ -19,7 +19,7 @@ async function relay(ws) {
   ws.onMessage(m => { const d = JSON.parse(m);
     if (down) return;
     if (d[0] === "REQ") { for (const s of [...mine]) if (s.id === d[1]) { subs.delete(s); mine.delete(s); }
-      for (const f of d.slice(2)) for (const e of store.filter(e => match(f, e)).slice(-(f.limit || 500))) ws.send(JSON.stringify(["EVENT", d[1], e]));
+      for (const f of d.slice(2)) for (const e of store.filter(e => match(f, e)).sort((a, b) => b.created_at - a.created_at).slice(0, Math.min(f.limit || 500, 500))) ws.send(JSON.stringify(["EVENT", d[1], e]));
       ws.send(JSON.stringify(["EOSE", d[1]])); for (const f of d.slice(2)) { const s = {ws, id: d[1], f}; subs.add(s); mine.add(s); } }
     if (d[0] === "EVENT") { const e = d[1], eph = e.kind >= 20000 && e.kind < 30000;
       if (!eph && store.some(x => x.id === e.id)) { ws.send(JSON.stringify(["OK", e.id, true, "duplicate"])); return; }
@@ -41,7 +41,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   async function device(name, opts = {}) {
     const ctx = await browser.newContext({viewport: {width: 390, height: 780}, colorScheme: opts.dark ? "dark" : "light"});
     await ctx.routeWebSocket(/.*/, relay);
-    await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700}; });
+    await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 10}; });
     const p = await ctx.newPage(); p.name = name;
     p.on("pageerror", e => errs.push(name + ": " + e.message)); p.on("console", m => { if (m.type() === "error") errs.push(name + ": " + m.text()); });
     await p.goto(URL0); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3, null, {timeout: 10000});

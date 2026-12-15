@@ -17,7 +17,7 @@ function relay(ws) {
   const U = "http://127.0.0.1:" + srv.address().port + "/";
   const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 780}});
   await ctx.routeWebSocket(/.*/, relay);
-  await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700}; });
+  await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 10}; });
   const errs = [];
   const open = async () => { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); return p; };
   const write = async (p, topic, pub) => { await p.click('[data-act="start"]'); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", "本文 " + topic); await p.click('[data-act="send"]'); await sleep(1500); };
