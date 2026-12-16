@@ -46,10 +46,13 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .meta{display:flex;justify-content:space-between;align-items:center;margin:0 8px 8px;min-height:24px}.meta span{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 .kk{border:0;background:none;color:var(--sub);font-size:12px;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* 止まったお題の中身：ゆっくり縦に流れる */
-.pv{position:relative;height:min(34vh,260px);overflow:hidden;border-radius:18px;background:var(--card);margin:0 0 24px;cursor:pointer}
-.pvin{height:100%;overflow-y:auto;padding:14px 14px 30px;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 30px),transparent)}
-.pvin::-webkit-scrollbar{display:none}
-.pv .msg .bb{font-size:14px;padding:6px 11px}.pv .note{text-align:center;font-size:12px;color:var(--sub);margin:4px 0 10px}
+.wrap .tile.open{height:min(48vh,360px);display:flex;flex-direction:column;overflow:hidden}   /* どのお題も同じ高さ */
+.wrap .tile .tt{flex-shrink:0}.wrap .tile .go{flex-shrink:0}
+.wrap .tile .flow{font-family:var(--sans);font-size:14px;font-weight:400;line-height:1.55;word-break:normal}
+.flow{flex:1;min-height:0;overflow-y:auto;margin:10px -16px -14px;padding:6px 14px 26px;text-align:left;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent)}
+.flow::-webkit-scrollbar{display:none}
+.flow .msg .bb{font-size:14px;padding:6px 11px;font-family:var(--sans);font-weight:400;line-height:1.55}.flow .msg .who{font-family:var(--sans);font-weight:400}
+.flow .note{text-align:center;font-size:12px;color:var(--sub);margin:4px 0 10px;font-family:var(--sans);font-weight:400}
 .newt:active{transform:scale(.96)}
 .deckrow .topic{flex:1;min-width:0;margin:0}
 .topic.none{cursor:default}.topic.none div{color:var(--sub);font-size:16px}   /* 届いている話がないときも、お題の場所は残す */
@@ -69,7 +72,7 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .track{max-width:560px;margin:0 auto}
 .topic{background:var(--card);border-radius:20px;padding:14px 16px;text-align:center;margin:4px auto 16px;max-width:420px;box-shadow:0 1px 0 var(--line)}
 .topic small{font-size:11px;color:var(--sub);letter-spacing:.1em}
-.topic div{font-family:var(--maru);font-size:19px;font-weight:700;line-height:1.4;margin-top:2px;word-break:break-word}
+.topic > div{font-family:var(--maru);font-size:19px;font-weight:700;line-height:1.4;margin-top:2px;word-break:break-word}
 .msg{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:8px}
 .msg .who{font-size:11px;color:var(--sub);margin:0 0 2px 10px}
 .msg .bb{background:var(--bubble);border-radius:18px;padding:8px 13px;max-width:80%;word-break:break-word;white-space:pre-wrap}
@@ -95,7 +98,7 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .strip::before,.strip::after{content:"";flex:0 0 calc(11% - 10px)}
 .wrap .tile{flex:0 0 78%;margin:0;scroll-snap-align:center;touch-action:auto;cursor:pointer;opacity:.5;transform:scale(.94);transition:opacity .2s ease,transform .2s ease}
 .wrap .tile.cur{opacity:1;transform:none}
-.wrap .tile{padding:18px 16px 14px}.wrap .tile div{font-size:22px}   /* お題は中央に大きく */
+.wrap .tile{padding:16px 16px 14px}.wrap .tile .tt{font-size:22px}   /* お題は中央に大きく */
 .topic.open{cursor:pointer}.topic .go{display:block;margin-top:6px;font-size:12px;color:var(--down);font-weight:500}
 .topic.new div{color:var(--up)}.topic.new .go{color:var(--sub)}
 .kakusu{position:absolute;top:8px;right:10px;border:0;background:var(--bg);color:var(--sub);border-radius:99px;padding:2px 9px;font-size:11px;cursor:pointer}
@@ -594,7 +597,6 @@ function home() {   // はじめに枠を作り、あとは変わったところ
     <div class="deckrow"><div id="cardbox"></div></div>
     <div class="ctl" id="seekrow"><button class="cb" data-act="prev" aria-label="戻す">‹</button><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><button class="cb" data-act="next" aria-label="飛ばす">›</button></div>
     <div class="meta" id="meta"><span id="pos"></span><button class="kk" data-act="hide" aria-label="いま真ん中のお題をカクす（自分の画面から外す）">カクス</button></div>
-    <div class="pv" id="pv" data-act="recv" role="button" tabindex="0" aria-label="この話を開いて続きを書く" hidden><div class="pvin" id="pvin"></div></div>
     <h2>関わった話</h2>
     <div class="list" id="list"></div>
     <div id="seedbox"></div>`;
@@ -614,8 +616,9 @@ const swipe = {on: false};   // 滑っているあいだは、描き直しを待
 function tileHTML(i) {
   const s = deck[i], c = i === at;
   const a = !c ? `data-act="goto" data-i="${i}"` : s ? `id="card" data-act="recv" role="button" tabindex="0" aria-label="「${esc(s.topic || "")}」を開いて続きを書く"` : "";
-  if (!s) return `<div class="topic tile none cur" id="card"><small>お題</small><div>いまは届いていません</div></div>`;   // お題がないときだけ
-  return `<div class="topic tile open${c ? " cur" : ""}" ${a}><small>お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><div>${esc(s.topic || "…")}</div><span class="go">続きを書く ›</span></div>`;
+  if (!s) return `<div class="topic tile none cur" id="card"><small>お題</small><div class="tt">いまは届いていません</div></div>`;   // お題がないときだけ
+  // 真ん中のお題は、そのお題の中で話の行がゆっくり縦に流れる（止まってから）。両隣は名前だけ
+  return `<div class="topic tile open${c ? " cur" : ""}" ${a}><small>お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><div class="tt">${esc(s.topic || "…")}</div><span class="go">続きを書く ›</span>${c ? `<div class="flow" id="pvin"></div>` : ""}</div>`;
 }
 function paintCard() {
   const box = $("cardbox"); if (!box) return;
@@ -630,7 +633,7 @@ function paintCard() {
     const st = $("strip");
     deck.forEach((s, i) => {
       const el = st.children[i]; if (!el) return;
-      const sm = el.querySelector("small"), dv = el.querySelector("div"), t = `お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}`, tt = s.topic || "…";
+      const sm = el.querySelector("small"), dv = el.querySelector(".tt"), t = `お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}`, tt = s.topic || "…";
       if (sm && sm.textContent !== t) sm.textContent = t;
       if (dv && dv.textContent !== tt) dv.textContent = tt;   // 読み込みが進んでお題がわかったとき
     });
@@ -688,14 +691,11 @@ function updCtl() {
 let pvSid = null, pvN = -1, pvOk = null, pvRaf = 0, pvT = 0, pvStop = false;
 const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
 function paintPreview() {
-  const pv = $("pv"), inn = $("pvin"); if (!pv) return;
-  const s = deck[at];
-  if (!s) { pv.hidden = true; pvSid = null; cancelAnimationFrame(pvRaf); return; }
+  const inn = $("pvin"), s = deck[at]; if (!inn || !s) { cancelAnimationFrame(pvRaf); return; }
   if (swipe.on || seeking) return;   // 流しているあいだは変えない（止まってから）
-  pv.hidden = false;
-  const n = s.lines.length, ok = ready(s);
-  if (pvSid === s.id && pvN === n && pvOk === ok) return;
-  const fresh = pvSid !== s.id; pvSid = s.id; pvN = n; pvOk = ok;
+  const n = s.lines.length, ok = ready(s), sig = n + ":" + ok;
+  if (inn.dataset.sid === s.id && inn.dataset.sig === sig) return;
+  const fresh = inn.dataset.sid !== s.id; inn.dataset.sid = s.id; inn.dataset.sig = sig;
   const me = R[s.id] && R[s.id].pk, nm = names(s), from = Math.max(0, n - 60);   // 長い話は、新しい60行だけ
   inn.innerHTML = (from ? `<div class="note">…前の${from}行は、開くと読めます</div>` : "") +
     s.lines.slice(from).map((l, k) => { const i = from + k, mine = l.pk === me; return `<div class="msg ${i % 2 ? "r" : "l"}${mine ? " mine" : ""}"><div class="who">${mine ? "あなた" : "名無しの" + nm.get(l.pk)}</div><div class="bb">${esc(l.text)}</div></div>`; }).join("") +
@@ -781,7 +781,7 @@ function info() {
       <p>公開のお題は、動きがあった順に並びます。全員に同じ並びです。</p>
       <p><b>モグル</b>：公開の話を書くとき、入力欄の左の「モグル」を押してから書くと、お題の並びを上げずに書けます。</p>
       <p><b>カクス</b>：お題の下の「カクス」で、いま真ん中にある話を自分の画面から外せます。ほかの人の画面は変わりません。</p>
-      <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、その話の中身が下にゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題か中身を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題」から始めます。長い話は、開いたときに分けて読み込みます。</p>
+      <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、そのお題の中で話の行がゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題」から始めます。長い話は、開いたときに分けて読み込みます。</p>
       ${S.hide.length ? `<p>カクした話：${S.hide.length}件　<button class="how" data-act="unhide">すべて戻す</button></p>` : ""}
       <h3>気をつけること</h3>
       <ul class="cau">

@@ -133,9 +133,9 @@ function relay(ws) {
     check("カクスはお題ごとではなく、操作欄の下に1つだけ", (await B.$$('[data-act="hide"]')).length === 1 && (await B.$$('#strip [data-act="hide"]')).length === 0);
     check("戻す・飛ばすは、つまみの両端にある", await B.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const sk = r("#seek"), p = r('[data-act="prev"]'), n = r('[data-act="next"]'); return p.right <= sk.left + 2 && n.left >= sk.right - 2 && Math.abs(p.top + p.height / 2 - (sk.top + sk.height / 2)) < 6; }));
     await goTopic(B, "古い話"); await sleep(500);
-    check("お題が止まると、その下に話の中身が出る", await until(async () => await B.isVisible("#pv") && /名無しの/.test(await B.textContent("#pv")), 5000));
-    await B.click("#pv");
-    check("中身を押すと、その話が開く", await until(() => B.evaluate(() => !document.getElementById("chat").hidden && /古い話/.test(document.getElementById("track").textContent))));
+    check("お題が止まると、そのお題の中に話の行が出る（ほかの欄は増えない）", await until(async () => await B.isVisible("#card #pvin") && /名無しの/.test(await B.textContent("#card #pvin")), 5000) && (await B.$$("#pv")).length === 0);
+    await B.click("#card #pvin");
+    check("流れている行を押すと、その話が開く", await until(() => B.evaluate(() => !document.getElementById("chat").hidden && /古い話/.test(document.getElementById("track").textContent))));
     await B.click('[data-act="close"]');
     }
 
