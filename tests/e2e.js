@@ -50,9 +50,9 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
     p.ctx = ctx; return p;
   }
   const deckTopic = p => p.evaluate(() => { const c = document.getElementById("card"); return c ? c.textContent : "";   /* 「いまは届いていません」のカードには id がない */ });
-  const canRecv = p => p.evaluate(() => (r => !!r && !r.disabled)(document.querySelector('[data-act="recv"]')));
+  const canRecv = p => p.evaluate(() => (r => !!r && !r.disabled)(document.querySelector('#card[data-act="recv"], button[data-act="recv"]')));
   async function write(p, text) {
-    await p.click('[data-act="recv"]'); await p.fill("#txt", text); await p.click('[data-act="send"]');
+    await p.click('#card[data-act="recv"], button[data-act="recv"]'); await p.fill("#txt", text); await p.click('[data-act="send"]');
     await p.waitForFunction(() => document.getElementById("chat").hidden);
   }
   const lines = (p, topic) => p.evaluate(t => { const s = Object.values(window.__aiueo.S().st).find(s => s.topic === t); return s ? s.lines.map(l => l.text) : null; }, topic);
@@ -78,7 +78,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("手渡しと『開いています』は中継に残らない", store.every(e => e.kind < 20000));
 
   // 2. B が書く → A（最後に書いた人ではない）に渡る。交互に10回まで
-  await B.click('[data-act="recv"]');
+  await B.click('#card[data-act="recv"], button[data-act="recv"]');
   check("B：話の画面に A の行が「名無しのあ」で出る", /名無しのあ/.test(await B.textContent("#chat")) && /はじめのひとこと/.test(await B.textContent("#chat")));
   await B.fill("#txt", "ふたつめ"); await B.click('[data-act="send"]'); await B.waitForFunction(() => document.getElementById("chat").hidden);
   check("B：書いたら関わった話に移る（2/10）", await until(async () => /2\/10/.test(await B.textContent(".list"))));
@@ -97,8 +97,8 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("3台とも同じ10行で、同じ順番", la && la.length === 10 && JSON.stringify(la) === JSON.stringify(lb) && JSON.stringify(lb) === JSON.stringify(lc));
   check("同じ人が続けて書いた行はない", await A.evaluate(() => { const s = Object.values(window.__aiueo.S().st).find(s => s.topic === "テストの話"); return s.lines.every((l, i) => !i || l.pk !== s.lines[i - 1].pk); }));
   await A.click(".list .row");
-  check("完成した話を開くと、10の吹き出しと「できあがりました」", (await A.$$(".msg")).length === 10 && /できあがりました/.test(await A.textContent("#chat")));
-  check("自分の行は右側（自分の色）に出る", (await A.$$(".msg.mine")).length >= 3);
+  check("完成した話を開くと、10の吹き出しと「できあがりました」", (await A.$$("#track .msg")).length === 10 && /できあがりました/.test(await A.textContent("#chat")));
+  check("自分の行は右側（自分の色）に出る", (await A.$$("#track .msg.mine")).length >= 3);
   await A.click('[data-act="close"]');
 
   // 3. 前に関わった人のだれからでも渡し直せる：最後に書いた人も、受けた人もいなくなったとき

@@ -34,10 +34,22 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .fin{font-size:11px;border-radius:99px;padding:2px 9px;background:var(--ok);color:#fff;white-space:nowrap}
 .empty{color:var(--sub);font-size:13px;padding:4px}
 .wrap .topic{position:relative;margin:0 auto 4px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .25s ease,opacity .25s ease}
-.deckrow{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.deckrow{display:flex;align-items:center}.deckrow #cardbox{flex:1;min-width:0}
 .seek{display:flex;align-items:center;gap:10px;margin:0 50px 16px}.seek input{flex:1;min-width:0;accent-color:var(--down);height:24px}.seek span{font-size:12px;color:var(--sub);min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
 .seek.one{visibility:hidden}
-.tate{text-align:center;margin:-6px 0 22px}.newt{border:1.5px solid var(--up);background:none;color:var(--up);border-radius:99px;padding:7px 18px;font-size:14px;font-weight:500;cursor:pointer}
+.tate{text-align:center;margin:0 0 8px}.newt{border:1.5px solid var(--up);background:none;color:var(--up);border-radius:99px;padding:5px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--maru)}
+/* プレーヤーの操作欄：‹ つまみ › */
+.ctl{display:flex;align-items:center;gap:6px;margin:6px 0 2px}.ctl input{flex:1;min-width:0;accent-color:var(--down);height:28px;margin:0}
+.ctl.one input{visibility:hidden}
+.cb{flex-shrink:0;width:40px;height:40px;border:0;border-radius:50%;background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;padding:0 0 3px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.cb:active{transform:scale(.88)}.cb:disabled{opacity:.3;cursor:default}
+.meta{display:flex;justify-content:space-between;align-items:center;margin:0 8px 8px;min-height:24px}.meta span{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.kk{border:0;background:none;color:var(--sub);font-size:12px;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+/* 止まったお題の中身：ゆっくり縦に流れる */
+.pv{position:relative;height:min(34vh,260px);overflow:hidden;border-radius:18px;background:var(--card);margin:0 0 24px;cursor:pointer}
+.pvin{height:100%;overflow-y:auto;padding:14px 14px 30px;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 30px),transparent);mask-image:linear-gradient(transparent,#000 14px,#000 calc(100% - 30px),transparent)}
+.pvin::-webkit-scrollbar{display:none}
+.pv .msg .bb{font-size:14px;padding:6px 11px}.pv .note{text-align:center;font-size:12px;color:var(--sub);margin:4px 0 10px}
 .newt:active{transform:scale(.96)}
 .deckrow .topic{flex:1;min-width:0;margin:0}
 .topic.none{cursor:default}.topic.none div{color:var(--sub);font-size:16px}   /* 届いている話がないときも、お題の場所は残す */
@@ -80,11 +92,10 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .topic{position:relative}
 .strip{position:relative;display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:4px 0 6px}
 .strip::-webkit-scrollbar{display:none}
-.strip::before,.strip::after{content:"";flex:0 0 calc(15% - 10px)}
-.wrap .tile{flex:0 0 70%;margin:0;scroll-snap-align:center;touch-action:auto;cursor:pointer;opacity:.5;transform:scale(.94);transition:opacity .2s ease,transform .2s ease}
+.strip::before,.strip::after{content:"";flex:0 0 calc(11% - 10px)}
+.wrap .tile{flex:0 0 78%;margin:0;scroll-snap-align:center;touch-action:auto;cursor:pointer;opacity:.5;transform:scale(.94);transition:opacity .2s ease,transform .2s ease}
 .wrap .tile.cur{opacity:1;transform:none}
-.wrap .tile .kakusu{top:auto;bottom:8px}
-.wrap .tile{padding-bottom:38px}
+.wrap .tile{padding:18px 16px 14px}.wrap .tile div{font-size:22px}   /* お題は中央に大きく */
 .topic.open{cursor:pointer}.topic .go{display:block;margin-top:6px;font-size:12px;color:var(--down);font-weight:500}
 .topic.new div{color:var(--up)}.topic.new .go{color:var(--sub)}
 .kakusu{position:absolute;top:8px;right:10px;border:0;background:var(--bg);color:var(--sub);border-radius:99px;padding:2px 9px;font-size:11px;cursor:pointer}
@@ -579,14 +590,17 @@ function home() {   // はじめに枠を作り、あとは変わったところ
   if (!$("cardbox")) $("home").innerHTML = `
     <div class="top"><h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1><button class="how" data-act="info"><span class="net ${net.up ? "on" : ""}"></span>しくみ</button></div>
     <p class="lead"><span class="tb">テスト版</span>届いたお題を押して続きを書き、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
-    <div class="deckrow"><button class="side" data-act="prev" aria-label="戻す"><i>←</i><small>戻す</small></button><div id="cardbox" style="flex:1;min-width:0"></div><button class="side" data-act="next" aria-label="飛ばす"><i>→</i><small>飛ばす</small></button></div>
-    <div class="seek" id="seekrow"><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><span id="pos"></span></div>
-    <p class="tate"><button class="newt" data-act="start">＋ お題を立てる</button></p>
+    <p class="tate"><button class="newt" data-act="start" aria-label="お題を立てる（新しい話を始める）">＋ お題</button></p>
+    <div class="deckrow"><div id="cardbox"></div></div>
+    <div class="ctl" id="seekrow"><button class="cb" data-act="prev" aria-label="戻す">‹</button><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><button class="cb" data-act="next" aria-label="飛ばす">›</button></div>
+    <div class="meta" id="meta"><span id="pos"></span><button class="kk" data-act="hide" aria-label="いま真ん中のお題をカクす（自分の画面から外す）">カクス</button></div>
+    <div class="pv" id="pv" data-act="recv" role="button" tabindex="0" aria-label="この話を開いて続きを書く" hidden><div class="pvin" id="pvin"></div></div>
     <h2>関わった話</h2>
     <div class="list" id="list"></div>
     <div id="seedbox"></div>`;
   document.querySelector(".how .net").className = "net" + (net.up ? " on" : "");
-  $("seekrow").className = "seek" + (n > 1 ? "" : " one");
+  $("seekrow").className = "ctl" + (n > 1 ? "" : " one");
+  $("meta").hidden = !n;
   const lh = `${mine.map(s => `<button class="row" data-open="${s.id}"><span class="t"><b>${esc(s.topic)}</b><span class="m">${s.pub ? "公開・" : ""}${state(s)}</span></span>${done(s) ? `<span class="fin">完成</span>` : pbar(s)}</button>`).join("") || `<p class="empty">まだありません。</p>`}`;
   if (home.lh !== lh) { home.lh = lh; $("list").innerHTML = lh; }
   const sh = `<p class="seed">テスト版だけ：<button class="how" data-act="seed" ${seeded ? "disabled" : ""}>${seeded ? "試しの話を入れました" : "試しの話を入れる"}</button><br>知らないだれか役が書いた公開の話が8つ入ります（テスト版のほかの人にも届きます）。</p>`;
@@ -594,14 +608,14 @@ function home() {   // はじめに枠を作り、あとは変わったところ
   paintCard();
 }
 // お題の並び：横に並べて、指でスーッと滑らせる。離すと勢いのまま流れ、止まりそうなところで、いちばん近いお題が真ん中に寄る
-// 真ん中のお題を押すと開く。両隣のお題を押すと、そのお題が真ん中へ来る。新しい話は、並びの下の「＋ お題を立てる」から
+// 真ん中のお題を押すと開く。両隣のお題を押すと、そのお題が真ん中へ来る。新しい話は、並びの下の「＋ お題」から
 let stripKey = "", target = null, glideT = 0, glideF = 0, curI = -1;
 const swipe = {on: false};   // 滑っているあいだは、描き直しを待つ（流れを止めない）
 function tileHTML(i) {
   const s = deck[i], c = i === at;
   const a = !c ? `data-act="goto" data-i="${i}"` : s ? `id="card" data-act="recv" role="button" tabindex="0" aria-label="「${esc(s.topic || "")}」を開いて続きを書く"` : "";
   if (!s) return `<div class="topic tile none cur" id="card"><small>お題</small><div>いまは届いていません</div></div>`;   // お題がないときだけ
-  return `<div class="topic tile open${c ? " cur" : ""}" ${a}>${c ? `<button class="kakusu" data-act="hide" aria-label="この話をカクす（自分の画面から外す）">カクス</button>` : ""}<small>お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><div>${esc(s.topic || "…")}</div><span class="go">続きを書く ›</span></div>`;
+  return `<div class="topic tile open${c ? " cur" : ""}" ${a}><small>お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><div>${esc(s.topic || "…")}</div><span class="go">続きを書く ›</span></div>`;
 }
 function paintCard() {
   const box = $("cardbox"); if (!box) return;
@@ -668,7 +682,39 @@ function updCtl() {
   $("pos").textContent = deck.length > 1 ? `${at + 1} / ${deck.length}` : "";
   clearTimeout(paintCard.t);   // いま見ているお題は、少し止まったら先に読み込んでおく（流しているあいだは読み込まない）
   if (cur && !ready(cur)) paintCard.t = setTimeout(() => { if (deck[at] === cur && !ready(cur)) need(cur.id); }, 400);
+  paintPreview();
 }
+// 止まったお題の中身を、下にゆっくり縦に流して見せる（押すと開く。指で触れたら止める。動きを減らす設定の端末では流さない）
+let pvSid = null, pvN = -1, pvOk = null, pvRaf = 0, pvT = 0, pvStop = false;
+const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function paintPreview() {
+  const pv = $("pv"), inn = $("pvin"); if (!pv) return;
+  const s = deck[at];
+  if (!s) { pv.hidden = true; pvSid = null; cancelAnimationFrame(pvRaf); return; }
+  if (swipe.on || seeking) return;   // 流しているあいだは変えない（止まってから）
+  pv.hidden = false;
+  const n = s.lines.length, ok = ready(s);
+  if (pvSid === s.id && pvN === n && pvOk === ok) return;
+  const fresh = pvSid !== s.id; pvSid = s.id; pvN = n; pvOk = ok;
+  const me = R[s.id] && R[s.id].pk, nm = names(s), from = Math.max(0, n - 60);   // 長い話は、新しい60行だけ
+  inn.innerHTML = (from ? `<div class="note">…前の${from}行は、開くと読めます</div>` : "") +
+    s.lines.slice(from).map((l, k) => { const i = from + k, mine = l.pk === me; return `<div class="msg ${i % 2 ? "r" : "l"}${mine ? " mine" : ""}"><div class="who">${mine ? "あなた" : "名無しの" + nm.get(l.pk)}</div><div class="bb">${esc(l.text)}</div></div>`; }).join("") +
+    (!ok ? `<div class="note">読み込んでいます…</div>` : "");
+  if (fresh) { inn.scrollTop = 0; play(); }
+}
+function play() {
+  cancelAnimationFrame(pvRaf); clearTimeout(pvT); pvStop = false;
+  if (calm) return;
+  pvT = setTimeout(() => {
+    const inn = $("pvin"); if (!inn) return;
+    let last = performance.now(), y = inn.scrollTop;
+    const step = t => { const el = $("pvin"); if (!el || pvStop || el !== inn) return; y += (t - last) * 0.028; last = t; el.scrollTop = y; if (y < el.scrollHeight - el.clientHeight) pvRaf = requestAnimationFrame(step); };   // 1秒に28pxほど
+    pvRaf = requestAnimationFrame(step);
+  }, 900);
+}
+document.addEventListener("pointerdown", e => { if (e.target.closest("#pvin")) pvStop = true; });
+document.addEventListener("wheel", e => { if (e.target.closest && e.target.closest("#pvin")) pvStop = true; }, {passive: true});
+document.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest("#pvin")) pvStop = true; }, {passive: true});
 function go(i, smooth) { i = Math.max(0, Math.min(Math.max(deck.length - 1, 0), i)); target = i; at = i; markCur(); updCtl(); centerOn(i, smooth); }
 function syncDeck() {   // 並びは「動きがあった順」の1つだけ（全員に同じ）。モグルで書かれた行は数えない
   const p = pool(), cur = deck[at], key = s => s.bump || 0;
@@ -734,8 +780,8 @@ function info() {
       <h3>お題の並びと送り方</h3>
       <p>公開のお題は、動きがあった順に並びます。全員に同じ並びです。</p>
       <p><b>モグル</b>：公開の話を書くとき、入力欄の左の「モグル」を押してから書くと、お題の並びを上げずに書けます。</p>
-      <p><b>カクス</b>：お題の右下の「カクス」で、その話を自分の画面から外せます。ほかの人の画面は変わりません。</p>
-      <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題を押すと開いて続きを書けます。新しい話は、お題の下の「＋ お題を立てる」から始めます。長い話は、開いたときに分けて読み込みます。</p>
+      <p><b>カクス</b>：お題の下の「カクス」で、いま真ん中にある話を自分の画面から外せます。ほかの人の画面は変わりません。</p>
+      <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、その話の中身が下にゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題か中身を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題」から始めます。長い話は、開いたときに分けて読み込みます。</p>
       ${S.hide.length ? `<p>カクした話：${S.hide.length}件　<button class="how" data-act="unhide">すべて戻す</button></p>` : ""}
       <h3>気をつけること</h3>
       <ul class="cau">
