@@ -61,9 +61,11 @@ function relay(ws) {
     await v.click('[data-act="start"]'); await v.fill("#tp", "ひとつ前の版の話"); await v.fill("#txt", "前の版で書いた"); await v.click('[data-act="send"]'); await sleep(1500);
     await v.evaluate(() => { const S = window.__aiueo.S(); S.seen = 1700000000000; S.hide = ["ab".repeat(16)]; window.__aiueo.saveNow(); });   // 注意を新しくする前に読んだことにする
     await v.goto(U); await v.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
-    check("ひとつ前の版から開くと、新しくなった注意が1回出る", await v.isVisible("#first"));
+    const nt = f => (fs.readFileSync(f, "utf8").match(/const NOTICE = (\d+)/) || [])[1];
+    const renew = nt(process.env.PREV) !== nt(path.join(ROOT, "index.html"));   // 注意の中身を新しくしたときだけ、前に読んだ人にももう一度出す
+    check(renew ? "ひとつ前の版から開くと、新しくなった注意が1回出る" : "注意が同じなら、前の版で読んだ人にはもう出ない", (await v.isVisible("#first")) === renew);
     check("前の版でカクした話の印も、新しい形で引き継ぐ", await v.evaluate(() => { const h = window.__aiueo.S().hide["ab".repeat(16)]; return Array.isArray(h) && h[0] === 1; }));
-    await v.click('[data-act="first"]');
+    if (await v.isVisible("#first")) await v.click('[data-act="first"]');
     check("ひとつ前の版で書いた話が、そのまま自分の話として一覧に出る", await until(async () => /ひとつ前の版の話/.test(await list(v)), 5000) && await v.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "ひとつ前の版の話")));
     await v.click(".list .row");
     check("開くと、自分の行が「あなた」と出る", await until(() => v.evaluate(() => [...document.querySelectorAll("#track .msg.mine .who")].some(w => w.textContent === "あなた"))));

@@ -18,7 +18,7 @@ button{font:inherit;color:inherit}
 .wrap{max-width:520px;margin:0 auto;padding-block:22px 40px;padding-left:max(18px,env(safe-area-inset-left,0px));padding-right:max(18px,env(safe-area-inset-right,0px))}
 .logo{font-family:var(--maru);font-size:24px;font-weight:700;margin:0;letter-spacing:.03em}
 .logo span{display:inline-block;color:inherit}
-.lead{color:var(--sub);font-size:13px;margin:4px 0 22px}
+.lead{color:var(--sub);font-size:13px;margin:2px 0 14px}
 .btns{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:26px}
 .big{border:0;border-radius:22px;padding:12px 8px 10px;font-family:var(--maru);font-weight:700;font-size:16px;color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
 .big:active{transform:scale(.94)}.big:disabled{opacity:.62;cursor:default}
@@ -46,19 +46,19 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .tate input::placeholder{color:var(--down);font-weight:500}
 .newt{flex-shrink:0;border:0;background:var(--down);color:#fff;border-radius:99px;height:34px;padding:0 15px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--maru)}
 /* プレーヤーの操作欄：‹ つまみ › */
-.ctl{display:flex;align-items:center;gap:6px;margin:6px 0 2px}.ctl input{flex:1;min-width:0;accent-color:var(--down);height:28px;margin:0}
+.ctl{display:flex;align-items:center;gap:6px;margin:6px 0 16px}.ctl input{flex:1;min-width:0;accent-color:var(--down);height:28px;margin:0}
 .ctl.one input{visibility:hidden}
 .cb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;flex-shrink:0;width:40px;height:40px;border:0;border-radius:50%;background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;padding:0 0 3px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
 .cb:active{transform:scale(.88)}.cb:disabled{opacity:.3;cursor:default}
-.meta{display:flex;justify-content:space-between;align-items:center;margin:0 8px 8px;min-height:24px}.meta span{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 .kk{border:0;background:none;color:var(--sub);font-size:12px;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* 止まったお題の中身：ゆっくり縦に流れる */
 .wrap .tile.open{height:176px;display:flex;flex-direction:column;overflow:hidden}   /* どのお題も同じ、低めの高さ。その中で話の文字が流れる */
 .wrap .tile .hd{flex-shrink:0}.wrap .tile .hd small,.wrap .tile .hd .go{font-family:var(--sans);font-weight:400}.wrap .tile .hd .go{font-weight:500}
-/* ✕ かくす：真ん中のお題の一番下にいつも重ねる。かくし中は中身をぼかし、場所はそのまま */
-.kk2{position:absolute;right:10px;bottom:8px;z-index:2;border:0;border-radius:99px;background:var(--up);color:#fff;font-size:11.5px;font-weight:700;padding:4px 12px;cursor:pointer;white-space:nowrap;font-family:var(--maru)}   /* 下の右側。たてる（緑）と対になる赤茶 */
-.kk2[aria-pressed="true"]{background:var(--upD)}
-.kk2:active{transform:scale(.95)}
+/* かくし中のお題は中身をぼかし、場所はそのまま */
+.kk3{flex-shrink:0;width:78px;text-align:center;height:30px;border:0;border-radius:99px;background:var(--up);color:#fff;font-size:12px;font-weight:700;padding:0;margin-left:2px;cursor:pointer;white-space:nowrap;font-family:var(--maru);-webkit-user-select:none;user-select:none;touch-action:manipulation;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}   /* 前の「✕ かくす」の見た目のまま、←→ の列の右端に */
+.kk3[aria-pressed="true"]{background:var(--upD)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.kk3:active{transform:scale(.92)}.kk3[hidden]{display:none}
 .wrap .tile.hid .hd,.wrap .tile.hid .flow{filter:blur(7px);opacity:.6;user-select:none;pointer-events:none}
 .wrap .tile.hid{cursor:default}
 .wrap .tile .flow{font-family:var(--sans);font-size:14px;font-weight:400;line-height:1.55;word-break:normal}
@@ -92,7 +92,7 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .msg .tm{flex-shrink:0;font-size:10px;color:var(--sub);margin-bottom:3px;font-variant-numeric:tabular-nums}
 .day{text-align:center;margin:14px 0 10px}.day span{font-size:11px;color:var(--sub);background:var(--card);border-radius:99px;padding:3px 12px}
 .bb.gone{color:var(--sub);font-size:12px;background:none;border:1px dashed var(--line)}
-.bb.voted{box-shadow:inset 0 0 0 1.5px var(--up)}
+.bb.blur{filter:blur(5px);opacity:.75}
 #track .bb{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .msg.r{align-items:flex-end}.msg.r .who{margin:0 10px 2px 0}   /* 1行ごとに左右を入れ替える（手渡していく流れが見える） */
 .msg.mine .bb{background:var(--me)}.msg.mine .who{color:var(--up)}   /* 自分の行は、位置ではなく色と「あなた」で見分ける */
@@ -117,7 +117,7 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .wrap .tile{flex:0 0 78%;margin:0;scroll-snap-align:center;touch-action:auto;cursor:pointer;opacity:.5;transform:scale(.94);transition:opacity .2s ease,transform .2s ease}
 .wrap .tile.cur{opacity:1;transform:none}
 .wrap .tile{padding:12px 16px 10px}.wrap .tile .tt{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* お題は中央に大きく（1行） */
-.wrap .tile .go{margin-top:2px}
+.wrap .tile .sb{display:flex;justify-content:center;align-items:baseline;gap:10px;margin-top:1px}.wrap .tile .sb .go{display:inline;margin:0}   /* お題の下に、公開・何レス目・続きを書く を1行にまとめる */
 .topic.open{cursor:pointer}.topic .go{display:block;margin-top:6px;font-size:12px;color:var(--down);font-weight:500}
 .topic.new div{color:var(--up)}.topic.new .go{color:var(--sub)}
 .kakusu{position:absolute;top:8px;right:10px;border:0;background:var(--bg);color:var(--sub);border-radius:99px;padding:2px 9px;font-size:11px;cursor:pointer}
@@ -144,7 +144,7 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
       <li><b>書いたものは、だれにも消せません。</b>自分にも、このアプリにも消せず、中継に残ります。参加者の過半数がかくした書き込みやお題は、このアプリでは見えなくなります。</li>
       <li><b>名前・住所・電話番号・学校や勤め先・顔写真など、自分や人のことがわかることは書かないでください。</b></li>
       <li><b>相手はどこのだれかわかりません。</b>会う約束、お金やポイントの話、連絡先の交換には応じないでください。</li>
-      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題の「✕ かくす」で、自分の画面ではぼかせます。</li>
+      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題は「✕ かくす」、書き込みは長押しで、自分の画面ではぼかせます。</li>
       <li><b>書かれたリンクは押せない形で出します。</b>知らないアドレスを写して開くのは避けてください。</li>
       <li>非公開の話は、関わった人だけが読めますが、届くまで時間がかかることがあります。中継には、つないだ端末のネットの住所（IP）が見えます。</li>
       <li>困ったとき・権利を侵害されたときの連絡先：<a href="https://github.com/nndahedeyo/aiueo/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues</a>（github.com/nndahedeyo/aiueo/issues）</li>
@@ -323,7 +323,7 @@ const PUB = "aiueo-pub";
 const tagsOf = s => s.pub ? [["s", s.id], ["t", PUB], ["k", s.K]].concat(s.cpk ? [["c", s.cpk]] : []) : [["s", s.id]];
 
 // ---------- 中継 ----------
-const net = {ws: [], subs: {}, seen: new Set(), up: 0};
+const net = {ws: [], subs: {}, seen: new Set(), eph: new Set(), eph0: new Set(), up: 0};   // eph：残らない記録（開いています等）の見覚え。人が多くても増え続けないよう、入れ替えながら持つ
 function connect() { RELAYS.forEach((url, i) => dial(i, url, 0)); }
 function dial(i, url, fails) {
   let ws; try { ws = new WebSocket(url); } catch (e) { return; }
@@ -397,7 +397,9 @@ function pump() {
 // ---------- 届いた記録 ----------
 const here = new Map();                            // 開いている人の番号 → 最後に見た時刻
 async function got(ev, again) {   // again：読み込み直しのときは、前に見送った記録も通す
-  if (!ev || typeof ev.id !== "string" || (net.seen.has(ev.id) && !again)) return; net.seen.add(ev.id);
+  if (!ev || typeof ev.id !== "string") return;
+  if (ev.kind >= 20000) { if (net.eph.has(ev.id) || net.eph0.has(ev.id)) return; net.eph.add(ev.id); if (net.eph.size > 3000) { net.eph0 = net.eph; net.eph = new Set(); } }
+  else { if (net.seen.has(ev.id) && !again) return; net.seen.add(ev.id); }
   if (ev.kind === KH) { if (ev.pubkey !== herePk && HEX.test(ev.pubkey) && ev.created_at > now() - FRESH) here.set(ev.pubkey, now()); return; }
   if (ev.kind === KP) { if (ev.created_at > now() - FRESH) beat(); return; }
   if (ev.kind === KD) return gotHand(ev);
@@ -607,7 +609,7 @@ const dayLabel = t => { const d = new Date(t * 1000); return (d.getFullYear() !=
 const when = t => { const d = new Date(t * 1000), n = new Date(); if (dayKey(t) === dayKey(n / 1000)) return hm(t); return (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + "/" : "") + (d.getMonth() + 1) + "/" + d.getDate(); };   // 今日なら時刻、ちがう日なら日付
 // 1行ぶん。左右交互、自分の行は色と「あなた」。tm があれば時刻も
 const GONE = "（参加者の過半数がかくしました）";
-const msgHTML = (l, i, me, nm, tm, gone, voted) => { const mine = l.pk === me; return `<div class="msg ${i % 2 ? "r" : "l"}${mine ? " mine" : ""}"><div class="who">${mine ? "あなた" : "名無しの" + nm.get(l.pk)}</div><div class="line"><div class="bb${gone ? " gone" : ""}${voted ? " voted" : ""}" data-id="${l.id}">${gone ? GONE : esc(l.text)}</div>${tm ? `<span class="tm">${hm(l.at)}</span>` : ""}</div></div>`; };
+const msgHTML = (l, i, me, nm, tm, gone) => { const mine = l.pk === me; return `<div class="msg ${i % 2 ? "r" : "l"}${mine ? " mine" : ""}"><div class="who">${mine ? "あなた" : "名無しの" + nm.get(l.pk)}</div><div class="line"><div class="bb${gone ? " gone" : ""}${!gone && S.hide[l.id] && S.hide[l.id][0] ? " blur" : ""}" data-id="${l.id}">${gone ? GONE : esc(l.text)}</div>${tm ? `<span class="tm">${hm(l.at)}</span>` : ""}</div></div>`; };
 
 // ---------- 画面 ----------
 let deck = [], at = 0, mode = null, view = null;
@@ -631,13 +633,11 @@ function home() {   // はじめに枠を作り、あとは変わったところ
     <p class="lead">届いたお題を押して続きを書き、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
     <form class="tate" id="tate" autocomplete="off"><input id="newtp" maxlength="${TMAX}" placeholder="＋ お題" aria-label="お題（${TMAX}字まで）"><button class="newt" data-act="start">たてる</button></form>
     <div class="deckrow"><div id="cardbox"></div></div>
-    <div class="ctl" id="seekrow"><button class="cb" data-act="prev" aria-label="戻す">‹</button><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><button class="cb" data-act="next" aria-label="飛ばす">›</button></div>
-    <div class="meta" id="meta"><span id="pos"></span></div>
+    <div class="ctl" id="seekrow"><button class="cb" data-act="prev" aria-label="戻す">‹</button><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><button class="cb" data-act="next" aria-label="飛ばす">›</button><button class="kk3" data-act="hide" aria-pressed="false">✕ かくす</button><span class="vh" id="pos" aria-live="polite"></span></div>
     <h2>かかわった話</h2>
     <div class="list" id="list"></div>`;
   document.querySelector(".how .net").className = "net" + (net.up ? " on" : "");
   $("seekrow").className = "ctl" + (n > 1 ? "" : " one");
-  $("meta").hidden = !n;
   const lh = `${mine.map(s => { const l = s.lines[s.lines.length - 1]; return `<button class="row" data-open="${s.id}" aria-label="${esc(s.topic)}・${s.pub ? "公開" : "非公開"}・${esc(state(s))}"><span class="r1"><b>${esc(s.topic)}</b><span class="tm">${l ? when(l.at) : ""}</span></span><span class="r2"><span class="lt">${topicGone(s) ? "（参加者の過半数がお題をかくしました）" : l ? (goneLines(s).has(l.id) ? GONE : esc(l.text)) : ""}</span>${done(s) ? `<span class="fin">完成</span>` : `<span class="no">${s.pub ? "" : "非公開 "}#${cnt(s)}</span>`}</span></button>`; }).join("") || `<p class="empty">まだありません。</p>`}`;   // お題・最新の書き込みと時刻・何レス目
   if (home.lh !== lh) { home.lh = lh; $("list").innerHTML = lh; }
   paintCard();
@@ -651,8 +651,8 @@ function tileHTML(i) {
   if (!s) return `<div class="topic tile none cur" id="card"><small>お題</small><div class="tt">いまは届いていません</div></div>`;   // お題がないときだけ
   const h = hidden(s);
   const a = !c ? `data-act="goto" data-i="${i}"` : h ? `id="card"` : `id="card" data-act="recv" role="button" tabindex="0" aria-label="「${esc(s.topic || "")}」を開いて続きを書く"`;
-  // 真ん中のお題は、そのお題の中で話の行が流れる。一番下にいつも「✕ かくす」。かくし中はぼかして、場所はそのまま
-  return `<div class="topic tile open${c ? " cur" : ""}${h ? " hid" : ""}" ${a}><div class="hd"><small>お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><div class="tt">${esc(s.topic || "…")}</div><span class="go">続きを書く ›</span></div>${c && !h ? `<div class="flow" id="pvin"></div>` : `<div class="flow"></div>`}${c ? `<button class="kk2" data-act="hide" aria-pressed="${h}">${h ? "✕ かくし中" : "✕ かくす"}</button>` : ""}</div>`;
+  // 真ん中のお題は、そのお題の中で話の行が流れる。かくし中はぼかして、場所はそのまま（「✕ かくす」は操作欄の右端）
+  return `<div class="topic tile open${c ? " cur" : ""}${h ? " hid" : ""}" ${a}><div class="hd"><div class="tt">${esc(s.topic || "…")}</div><div class="sb"><small>${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><span class="go">続きを書く ›</span></div></div>${c && !h ? `<div class="flow" id="pvin"></div>` : `<div class="flow"></div>`}</div>`;
 }
 function paintCard() {
   const box = $("cardbox"); if (!box) return;
@@ -665,9 +665,10 @@ function paintCard() {
   } else {   // 並びが同じなら、真ん中の印と、書き込みの数だけを直す
     markCur();
     const st = $("strip");
+    if (st.offsetParent && st.clientWidth && !swipe.on && !seeking && target == null && nearest() !== at) centerOn(at, false);   // 見えている位置と、選んでいるお題がずれていたら合わせる
     deck.forEach((s, i) => {
       const el = st.children[i]; if (!el) return;
-      const sm = el.querySelector(".hd small"), dv = el.querySelector(".tt"), t = `お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}`, tt = s.topic || "…";
+      const sm = el.querySelector(".hd small"), dv = el.querySelector(".tt"), t = `${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}`, tt = s.topic || "…";
       if (sm && sm.textContent !== t) sm.textContent = t;
       if (dv && dv.textContent !== tt) dv.textContent = tt;   // 読み込みが進んでお題がわかったとき
     });
@@ -716,7 +717,9 @@ function updCtl() {
   document.querySelector('[data-act="prev"]').disabled = at === 0;
   document.querySelector('[data-act="next"]').disabled = at >= deck.length - 1;
   const sk = $("seek"); if (sk) { sk.max = Math.max(deck.length - 1, 1); if (!seeking && !swipe.on) sk.value = at; }   // 流れているあいだは、上の連続した動きにまかせる
-  $("pos").textContent = deck.length > 1 ? `${at + 1} / ${deck.length}` : "";
+  $("pos").textContent = deck.length > 1 ? `${at + 1} / ${deck.length}` : "";   // 何番目かは、つまみの位置で見せる（文字は読み上げ用だけ。場所を取らない）
+  if (sk) sk.setAttribute("aria-valuetext", $("pos").textContent);
+  const kb = document.querySelector(".kk3"); if (kb) { kb.hidden = !cur; const h = !!cur && hidden(cur); kb.setAttribute("aria-pressed", h); kb.textContent = h ? "かくし中" : "✕ かくす"; }   // 幅は固定（押しても ←→ とつまみが動かない）
   clearTimeout(paintCard.t);   // いま見ているお題は、少し止まったら先に読み込んでおく（流しているあいだは読み込まない）
   if (cur) paintCard.t = setTimeout(() => {   // 止まったら、真ん中をすぐ、続けて両隣も先に読み込んでおく（流しているあいだは読み込まない）
     if (swipe.on || seeking || deck[at] !== cur) return;
@@ -736,7 +739,7 @@ let pvY = 0, pvRun = false;
 function paintPreview() {
   const inn = $("pvin"), s = deck[at]; if (!inn || !s || hidden(s)) { cancelAnimationFrame(pvRaf); pvRun = false; return; }
   if (swipe.on || seeking) return;   // 滑っているあいだは変えない（止まってから）
-  const ok = ready(s), sig = s.c.length + ":" + s.lines.length + ":" + ok + ":" + goneLines(s).size;
+  const ok = ready(s), sig = s.c.length + ":" + s.lines.length + ":" + ok + ":" + goneLines(s).size + ":" + (S._hv || 0);
   if (inn.dataset.sid === s.id && inn.dataset.sig === sig) return;
   const fresh = inn.dataset.sid !== s.id; inn.dataset.sid = s.id; inn.dataset.sig = sig;
   const me = R[s.id] && R[s.id].pk, nm = names(s), {list, from} = pvLines(s), y = inn.scrollTop, gl = goneLines(s);
@@ -788,7 +791,7 @@ function paintTrack(first) {
   const s = view, b = $("body"), tr = $("track"); if (!s || !tr) return;
   const stick = first || b.scrollHeight - b.scrollTop - b.clientHeight < 80, me = R[s.id] && R[s.id].pk, nm = names(s), ok = ready(s), g = goneLines(s);
   tr.innerHTML = `<div class="topic"><div>${esc(s.topic || "…")}</div></div>
-    ${s.lines.map((l, i) => (i === 0 || dayKey(l.at) !== dayKey(s.lines[i - 1].at) ? `<div class="day"><span>${dayLabel(l.at)}</span></div>` : "") + msgHTML(l, i, me, nm, true, g.has(l.id), s.v && s.v[l.id] && s.v[l.id][me] && s.v[l.id][me][0])).join("")}
+    ${s.lines.map((l, i) => (i === 0 || dayKey(l.at) !== dayKey(s.lines[i - 1].at) ? `<div class="day"><span>${dayLabel(l.at)}</span></div>` : "") + msgHTML(l, i, me, nm, true, g.has(l.id))).join("")}
     ${!ok ? `<div class="wait">前の話を読み込んでいます…（${s.lines.length}/${cnt(s)}）</div>` : done(s) ? `<div class="done">${LEN}回つながって、できあがりました</div>` : mode === "read" ? `<div class="wait">${state(s)}</div>` : ""}`;
   if (mode === "recv" && ok && s.openN == null) {   // 読み込みが済んだところで、続きを書ける番になる
     s.openN = s.lines.length;
@@ -821,7 +824,7 @@ function info() {
       <h3>お題の並びと送り方</h3>
       <p>公開のお題は、動きがあった順に並びます。全員に同じ並びです。</p>
       <p><b>もぐる</b>：公開の話を書くとき、入力欄の左の「もぐる」を押してから書くと、お題の並びを上げずに書けます。公開でお題をたてるときに押すと、お題は並びの先頭に出ず、そっと置かれます。</p>
-      <p><b>✕ かくす</b>：お題の一番下の「✕ かくす」を押すと、そのお題と中身がぼけて見えなくなります（場所はそのまま）。もう一度押すと見えます。自分の画面だけで、ほかの人の画面は変わりません。</p>
+      <p><b>✕ かくす</b>：お題の下の操作欄の右端「✕ かくす」を押すと、そのお題と中身がぼけて見えなくなります（場所はそのまま）。もう一度押すと見えます。書き込みは、吹き出しを長押しするとぼけます（もう一度長押しで戻ります）。どちらも自分の画面だけで、ほかの人の画面は変わりません。</p>
       <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、そのお題の中で話の行がゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題」の欄にお題を書いて、欄の中の「たてる」を押して始めます。長い話は、開いたときに分けて読み込みます。</p>
       <h3>気をつけること</h3>
       <ul class="cau">
@@ -829,7 +832,7 @@ function info() {
       <li><b>書いたものは、だれにも消せません。</b>自分にも、このアプリにも消せず、中継に残ります。参加者の過半数がかくした書き込みやお題は、このアプリでは見えなくなります。</li>
       <li><b>名前・住所・電話番号・学校や勤め先・顔写真など、自分や人のことがわかることは書かないでください。</b></li>
       <li><b>相手はどこのだれかわかりません。</b>会う約束、お金やポイントの話、連絡先の交換には応じないでください。</li>
-      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題の「✕ かくす」で、自分の画面ではぼかせます。</li>
+      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題は「✕ かくす」、書き込みは長押しで、自分の画面ではぼかせます。</li>
       <li><b>書かれたリンクは押せない形で出します。</b>知らないアドレスを写して開くのは避けてください。</li>
       <li>非公開の話は、関わった人だけが読めますが、届くまで時間がかかることがあります。中継には、つないだ端末のネットの住所（IP）が見えます。</li>
       <li>困ったとき・権利を侵害されたときの連絡先：<a href="https://github.com/nndahedeyo/aiueo/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues</a>（github.com/nndahedeyo/aiueo/issues）</li>
@@ -837,10 +840,10 @@ function info() {
       <h3>だれにも消せません。決まりで見えなくなります</h3>
       <p>書いたものは、話を作った人にも、このアプリにも消せません。中継に残ります。そのかわり、運営や係の人を置かず、次の決まりで、このアプリでは自動に見えなくなります。どの端末も同じ決まりで数えます。</p>
       <ul class="cau">
-      <li><b>書き込み</b>：吹き出しを長押しすると「かくす」の票を入れられます（もう一度で取り消し）。その書き込みより前から書いていた参加者の、3票以上かつ過半数が入ると、全員の画面で見えなくなります。</li>
+      <li><b>書き込み</b>：その書き込みより前から書いていた参加者が長押しでぼかすと、それが票になります（戻すと取り消し）。3票以上かつ過半数がそろうと、全員の画面で見えなくなります。</li>
       <li><b>お題</b>：参加者が「✕ かくす」を押すと、お題の票にもなります。参加者の3票以上かつ過半数で、お題の並びから見えなくなります。</li>
       <li><b>動きのないお題</b>：公開のお題は、7日のあいだ新しい書き込みがなければ、お題の並びから見えなくなります。</li>
-      <li>参加者でない人の「✕ かくす」は、自分の画面でぼかすだけです。</li>
+      <li>参加者でない人の「✕ かくす」や長押しは、自分の画面でぼかすだけです。</li>
       </ul>
       <h3>外に出るもの</h3>
       <p>公開の中継（Nostr）を通ります。非公開の話の中身は、関わる人だけが読める形に閉じてから出します。どちらの話でも、書いた人は話ごとに作り直す番号で表され、名前は使いません。中継には、つないだ端末のネットの住所（IP）が見えます。</p>
@@ -855,7 +858,7 @@ const drafting = () => { const t = $("txt"), p = $("tp"); return !!((t && t.valu
 function recv() { syncDeck(); if (!deck[at]) return paintCard(); chat(deck[at], "recv"); }
 // お題を送る：すばやく続けて押したら、動きを省いてすぐ次へ
 let seeking = false;
-// 話の画面：吹き出しを長押しすると、その書き込みに「かくす」の票を入れる（もう一度で取り消す）
+// 話の画面：吹き出しを長押しすると、その書き込みをぼかす（もう一度で戻す）。前から書いていた参加者なら票にもなる
 let lpT = 0, lpXY = null;
 document.addEventListener("pointerdown", e => {
   const bb = e.target.closest("#track .bb[data-id]"); if (!bb) return;
@@ -866,14 +869,12 @@ document.addEventListener("pointermove", e => { if (lpXY && Math.hypot(e.clientX
 document.addEventListener("pointerup", () => { clearTimeout(lpT); lpXY = null; });
 document.addEventListener("pointercancel", () => { clearTimeout(lpT); lpXY = null; });
 document.addEventListener("contextmenu", e => { if (e.target.closest("#track .bb")) e.preventDefault(); });
-async function voteLine(id) {
-  const s = view; if (!s) return; const r = await prep(s.id), l = s.lines.find(x => x.id === id); if (!l) return;
-  if (l.pk === r.pk) return toast("自分の書き込みには、かくすを入れられません");
-  const before = s.lines.slice(0, s.lines.indexOf(l)).some(x => x.pk === r.pk);
-  if (!before) return toast("この書き込みより前から書いている人だけが、かくすを入れられます");
-  const on = !(s.v && s.v[id] && s.v[id][r.pk] && s.v[id][r.pk][0]);
-  await vote(s.id, id, on); paintTrack();
-  toast(on ? "かくすを入れました（前から書いている人の過半数で見えなくなります）" : "かくすを取り消しました");
+async function voteLine(id) {   // 長押しで、その吹き出しをぼかす／戻す。前から書いていた参加者なら、かくすの票にもなる
+  const s = view; if (!s) return; const l = s.lines.find(x => x.id === id); if (!l) return;
+  const on = !(S.hide[id] && S.hide[id][0]); S.hide[id] = [on ? 1 : 0, Date.now()]; S._hv = (S._hv || 0) + 1; saveNow(); paintTrack();
+  const r = await prep(s.id), can = l.pk !== r.pk && s.lines.slice(0, s.lines.indexOf(l)).some(x => x.pk === r.pk);
+  if (can) await vote(s.id, id, on);
+  toast(on ? "ぼかしました（もう一度長押しで戻ります）" : "もとに戻しました");
 }
 
 // ←→ のボタン：押している間は続けて送る・戻す

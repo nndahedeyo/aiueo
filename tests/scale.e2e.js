@@ -81,7 +81,7 @@ function relay(ws) {
   for (let i = 0; i < 8; i++) await p.click('[data-act="next"]');
   check("→ボタンをすばやく8回押しても、取りこぼさない（11番目）", await until(async () => /^11 \/ 41$/.test(await pos()), 2000), await pos());
   await p.$eval("#seek", el => { el.value = 29; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); });
-  check("つまみを動かすと、そのお題がすぐ出る（30番目）", await until(async () => /^30 \/ 41$/.test(await pos()) && /お題・公開/.test(await card()), 2000), await pos());
+  check("つまみを動かすと、そのお題がすぐ出る（30番目）", await until(async () => /^30 \/ 41$/.test(await pos()) && /公開・\d+\/1000/.test(await card()), 2000), await pos());
   // 長い話のカードを探す
   let found = false;
   for (let v = 0; v <= 40 && !found; v++) { await p.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }, v); await sleep(80); if (/長い長い話/.test(await card())) found = true; }
