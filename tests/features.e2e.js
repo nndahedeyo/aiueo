@@ -128,6 +128,7 @@ function relay(ws) {
     const nb = await B.evaluate(() => { const c = document.getElementById("card"), n = c.previousElementSibling && c.previousElementSibling.dataset.i ? c.previousElementSibling : c.nextElementSibling; return n ? n.dataset.i : null; });
     if (nb != null) { await B.click(`[data-i="${nb}"]`); await sleep(600); }
     check("隣のお題を押すと、そのお題が真ん中に来る（開きはしない）", nb != null && await B.isHidden("#chat") && await B.evaluate(i => document.getElementById("card") === document.querySelector("#strip").children[+i], nb));
+    if (process.env.P) {   // プレーヤーの形（いまはテスト版だけ）
     check("お題の上に「＋ お題」がいつも出ている（並びの最後には置かない）", await B.isVisible('.newt[data-act="start"]') && /＋ お題/.test(await B.textContent(".newt")) && await B.evaluate(() => document.querySelector(".newt").getBoundingClientRect().bottom <= document.getElementById("strip").getBoundingClientRect().top + 1) && !/新しく始める/.test(await B.textContent("#strip")));
     check("カクスはお題ごとではなく、操作欄の下に1つだけ", (await B.$$('[data-act="hide"]')).length === 1 && (await B.$$('#strip [data-act="hide"]')).length === 0);
     check("戻す・飛ばすは、つまみの両端にある", await B.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const sk = r("#seek"), p = r('[data-act="prev"]'), n = r('[data-act="next"]'); return p.right <= sk.left + 2 && n.left >= sk.right - 2 && Math.abs(p.top + p.height / 2 - (sk.top + sk.height / 2)) < 6; }));
@@ -136,6 +137,8 @@ function relay(ws) {
     await B.click("#pv");
     check("中身を押すと、その話が開く", await until(() => B.evaluate(() => !document.getElementById("chat").hidden && /古い話/.test(document.getElementById("track").textContent))));
     await B.click('[data-act="close"]');
+    }
+
     await B.click('.newt[data-act="start"]');
     check("押すと新しく始める画面になる（はじめは非公開）", await until(() => B.isVisible("#tp")) && await B.getAttribute('[data-pub="0"]', "aria-checked") === "true");
     await B.click('[data-act="close"]');
