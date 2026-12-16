@@ -9,10 +9,10 @@ async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() -
 const enc = new TextEncoder(), cat = (...a) => Buffer.concat(a.map(x => Buffer.from(x)));
 const H = (label, ...p) => Sig.sha(new Uint8Array(cat(enc.encode("aiueo/" + label), ...p.map(x => typeof x === "string" ? enc.encode(x) : x))));
 async function seal(key, obj, ad) { const k = await webcrypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]), iv = webcrypto.getRandomValues(new Uint8Array(12)); const ct = new Uint8Array(await webcrypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: enc.encode(ad)}, k, enc.encode(JSON.stringify(obj)))); return "1:" + Buffer.from(iv).toString("base64") + ":" + Buffer.from(ct).toString("base64"); }
-async function strand(topic, n, t0) {
+async function strand(topic, n, t0, gap = 1) {
   const K = webcrypto.getRandomValues(new Uint8Array(32)), keys = [0, 1, 2, 3].map(() => Sig.newKey()), cpk = Sig.hex(Sig.pubkey(Sig.unhex(keys[0])));
   const sid = Sig.hex(await H("sid2", K, Sig.unhex(cpk))).slice(0, 32), key = await H("key", K), tags = [["s", sid], ["t", "aiueo-test-pub"], ["k", Sig.hex(K)], ["c", cpk]], out = [];
-  let prev = ""; for (let i = 0; i < n; i++) { const ev = await Sig.signEvent({kind: 4140, tags, created_at: t0 + i, content: await seal(key, {t: "l", i, prev, text: `${i + 1}行目のひとこと`, topic}, sid)}, i ? keys[1 + i % 3] : keys[0]); out.push(ev); prev = ev.id; }
+  let prev = ""; for (let i = 0; i < n; i++) { const ev = await Sig.signEvent({kind: 4140, tags, created_at: t0 + i * gap, content: await seal(key, {t: "l", i, prev, text: `${i + 1}行目のひとこと`, topic}, sid)}, i ? keys[1 + i % 3] : keys[0]); out.push(ev); prev = ev.id; }
   return out;
 }
 const store = [], subs = new Set();
@@ -21,6 +21,9 @@ function relay(ws) { ws.onMessage(m => { const d = JSON.parse(m); if (d[0] === "
 (async () => {
   const t0 = Math.floor(Date.now() / 1000) - 3000;
   store.push(...await strand("長めの話", 40, t0), ...await strand("短い話", 2, t0 + 100), ...await strand("120行の話", 120, t0 + 200));
+  // 日付をまたぐ話（きのうの夜から今日へ）
+  const day = (() => { const d = new Date(); d.setHours(0, 0, 0, 0); return Math.floor(d / 1000); })();
+  store.push(...await strand("日付をまたぐ話", 4, day - 2, 1800));   // 0:00 の2秒前から30分おき
   const srv = http.createServer((q, r) => { const f = path.join(ROOT, q.url.split("?")[0].replace(/\/$/, "/index.html")); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
   const U = "http://127.0.0.1:" + srv.address().port + "/" + (process.env.P === undefined ? "test/" : process.env.P);
   const b = await chromium.launch(), errs = [];
@@ -37,6 +40,30 @@ function relay(ws) { ws.onMessage(m => { const d = JSON.parse(m); if (d[0] === "
   check("ほかのお題に止まると、その中身に変わり、上から始まる", await until(() => A.evaluate(() => /短い話/.test(document.getElementById("card").textContent) && document.querySelectorAll("#pvin .msg").length === 2 && document.getElementById("pvin").scrollTop === 0), 8000));
   await go(A, "120行の話");
   check("長い話は、新しい60行だけを流し、前は「開くと読めます」", await until(() => A.evaluate(() => document.querySelectorAll("#pvin .msg").length === 60 && /前の60行は、開くと読めます/.test(document.getElementById("pvin").textContent)), 15000));
+  // すぐ流れる：止まってから流れ始めるまで
+  await go(A, "長めの話"); await sleep(200);
+  await A.$eval("#seek", el => { el.value = 0; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); });
+  const tA = Date.now(); let moved = false;
+  await go(A, "長めの話");
+  const tStop = Date.now(); while (Date.now() - tStop < 3000) { if (await A.$eval("#pvin", el => el.scrollTop > 2)) { moved = true; break; } await sleep(50); }
+  check("お題が止まってから、1秒以内に流れ始める", moved && Date.now() - tStop < 1000, (Date.now() - tStop) + "ミリ秒");
+  // 日付をまたぐ話：話の画面で日付が2つ出る
+  await go(A, "日付をまたぐ話"); await sleep(800);
+  await A.click("#card"); await until(() => A.evaluate(() => document.querySelectorAll("#track .msg").length === 4));
+  check("日付をまたぐと、そこに日付が出る（2つ）", await A.evaluate(() => document.querySelectorAll("#track .day").length === 2), await A.evaluate(() => [...document.querySelectorAll("#track .day")].map(d => d.textContent).join(" / ")));
+  await A.click('[data-act="close"]');
+  // 長押し
+  const pos = async () => +(await A.textContent("#pos")).split(" ")[0];
+  await A.$eval("#seek", el => { el.value = 0; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }); await sleep(600);
+  const nb = await A.$eval('[data-act="next"]', el => { const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
+  await A.mouse.move(nb.x, nb.y); await A.mouse.down(); await sleep(900); await A.mouse.up(); await sleep(700);
+  const p1 = await pos();
+  check("→を長押しすると、押している間つづけて送る（離したあとの1回は数えない）", p1 >= 3, "1 → " + p1);
+  const pb = await A.$eval('[data-act="prev"]', el => { const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
+  await A.mouse.move(pb.x, pb.y); await A.mouse.down(); await sleep(900); await A.mouse.up(); await sleep(700);
+  check("←を長押しすると、つづけて戻す", await pos() === 1, p1 + " → " + await pos());
+  await A.click('[data-act="next"]'); await sleep(600);
+  check("ふつうに押すと、1つだけ進む", await pos() === 2);
   const C = await dev({calm: true});
   await go(C, "長めの話"); await until(() => C.evaluate(() => document.querySelectorAll("#pvin .msg").length === 40), 15000);
   await sleep(2500);

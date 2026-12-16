@@ -77,7 +77,8 @@ function relay(ws) {
   store.push(forged); for (const s of subs) if (match(s.f, forged)) try { s.ws.send(JSON.stringify(["EVENT", s.id, forged])); } catch (e) {}
   await sleep(1500);
   check("改造した道具で同じ文（空白だけ違う）を書き込んでも、どの端末でもつながらない", await A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text === "ふつうに書いた", sid) && await B.evaluate(sid => { const s = window.__aiueo.S().st[sid]; return !s || s.lines.slice(-1)[0].text === "ふつうに書いた"; }, sid));
-  check("同じ文の行のあとにも、ふつうの続きが書ける", await (async () => { await openTopic(B, "古い話"); await B.fill("#txt", "ちがう文"); await B.click('[data-act="send"]'); return until(() => A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text === "ちがう文", sid), 10000); })());
+  const dbgB = async () => console.log("   [B]", await B.evaluate(sid => { const s = window.__aiueo.S().st[sid]; return JSON.stringify({pos: document.getElementById("pos").textContent, pool: window.__aiueo.pool().map(x => x.topic), lines: s && s.lines.length, cl: s && s.cl, ready: s && window.__aiueo.ready(s), orphan: s && s.orphan, marks: s && s.marks.slice(-3).map(m => [m.t, m.n, Math.floor(Date.now() / 1000) - m.at]), chat: !document.getElementById("chat").hidden}); }, sid));
+  check("同じ文の行のあとにも、ふつうの続きが書ける", await (async () => { await openTopic(B, "古い話"); await B.fill("#txt", "ちがう文"); await B.click('[data-act="send"]'); const ok = await until(() => A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text === "ちがう文", sid), 10000); if (!ok) await dbgB(); return ok; })());
 
   // テスト版だけの確かめ：見えない文字や記号でのすり抜け・リンク・モグルの文字・はじめての注意
   {   // 見えない文字・リンク・左右交互・ボタンなし・はじめての注意（本番とテスト版の両方で）
@@ -100,6 +101,8 @@ function relay(ws) {
     await forge("\u202eくまにせ\u202chttps://example.com/x");
     check("向きを入れ替える制御文字は取り除かれ、リンクは押せない文字として出る", await last() === "くまにせhttps://example.com/x" && await (async () => { await A.click(".list .row"); const ok = (await A.$$("#track a")).length === 0 && /example\.com/.test(await A.textContent("#track")); await A.click('[data-act="close"]'); return ok; })());
     await openTopic(B, "古い話");
+    if (process.env.P) check("話の画面の書き込みに、時刻が出る（ふつうのチャットと同じ）", await B.$$eval("#track .msg", ms => ms.length > 0 && ms.every(m => /^\d{1,2}:\d\d$/.test((m.querySelector(".tm") || {}).textContent || ""))));
+    if (process.env.P) check("最初の書き込みの前に日付が出る", await B.evaluate(() => { const d = document.querySelector("#track .day"); return !!d && /\d+月\d+日（.）/.test(d.textContent) && d.nextElementSibling.classList.contains("msg"); }));
     const sides = await B.$$eval("#track .msg", ms => ms.map(m => (m.classList.contains("r") ? "r" : "l") + (m.classList.contains("mine") ? "*" : "")));
     check("話の画面は、1行ごとに左右が入れ替わる", sides.every((x, i) => x[0] === (i % 2 ? "r" : "l")), sides.join(" "));
     check("自分の行は「あなた」と色で見分けられる", await B.$$eval("#track .msg.mine .who", w => w.length > 0 && w.every(x => x.textContent === "あなた")));
@@ -133,8 +136,9 @@ function relay(ws) {
     await B.fill("#newtp", "トップで書いたお題"); await B.press("#newtp", "Enter");
     check("トップでお題を書いて改行すると、お題が入った状態で最初のひとことを書く画面になる", await until(() => B.isVisible("#tp")) && (await B.inputValue("#tp")) === "トップで書いたお題" && await B.evaluate(() => document.activeElement && document.activeElement.id === "txt") && (await B.inputValue("#newtp").catch(() => "")) === "");
     await B.click('[data-act="close"]');
-    check("関わった話は、お題と「公開・数／1000」か「完成」だけ（進み具合の棒や長い説明はない）", await B.evaluate(() => [...document.querySelectorAll(".list .row")].every(r => r.querySelectorAll(".pbar").length === 0 && /^.+(公開|非公開)・\d+\/\d+$|完成$/.test(r.textContent) && !/待っています|書いています/.test(r.textContent))), await B.textContent(".list"));
-    check("カクスはお題ごとではなく、操作欄の下に1つだけ", (await B.$$('[data-act="hide"]')).length === 1 && (await B.$$('#strip [data-act="hide"]')).length === 0);
+    check("かかわった話は、お題・最新の時刻・最新の書き込み・#何レス目（または完成）", /かかわった話/.test(await B.textContent("#home")) && await B.evaluate(() => [...document.querySelectorAll(".list .row")].every(r => r.querySelector(".r1 b") && /^\d{1,2}:\d\d$|^\d+\/\d+$/.test(r.querySelector(".r1 .tm").textContent) && r.querySelector(".r2 .lt").textContent.length > 0 && (/#\d+$/.test(r.querySelector(".r2 .no") ? r.querySelector(".r2 .no").textContent : "") || r.querySelector(".fin")) && !r.querySelector(".pbar"))), await B.textContent(".list"));
+    check("最新の書き込みが長いときは「…」で切れて、1行に収まる", await B.evaluate(() => [...document.querySelectorAll(".list .row .lt")].every(x => getComputedStyle(x).textOverflow === "ellipsis" && getComputedStyle(x).whiteSpace === "nowrap")));
+    check("かくすはお題ごとに並べず、真ん中のお題に1つだけ", (await B.$$('[data-act="hide"]')).length === 1 && (await B.$$('#card [data-act="hide"]')).length === 1);
     check("戻す・飛ばすは、つまみの両端にある", await B.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const sk = r("#seek"), p = r('[data-act="prev"]'), n = r('[data-act="next"]'); return p.right <= sk.left + 2 && n.left >= sk.right - 2 && Math.abs(p.top + p.height / 2 - (sk.top + sk.height / 2)) < 6; }));
     await goTopic(B, "古い話"); await sleep(500);
     check("お題が止まると、そのお題の中に話の行が出る（ほかの欄は増えない）", await until(async () => await B.isVisible("#card #pvin") && /名無しの/.test(await B.textContent("#card #pvin")), 5000) && (await B.$$("#pv")).length === 0);
@@ -169,24 +173,39 @@ function relay(ws) {
     await ctxN.close();
   }
 
-  // ---- カクス ----
+  // ---- かくす ----
   const D = await device("D");
   await until(async () => (await deckTopics(D)).length === 2);
   await goTopic(D, "新しい話");
-  check("お題のカードに「カクス」がある", await D.isVisible('[data-act="hide"]'));
-  await D.click('[data-act="hide"]');
-  check("カクスと、その話が自分の「受ける」から消える", await until(async () => !(await deckTopics(D)).includes("新しい話")) && /カクしました|かくしました/.test(await D.textContent("#toast")));
-  check("ほかの人の画面には、そのまま出る", (await deckTopics(C)).includes("新しい話"));
-  await sleep(300);   // しまい終わるのを待つ（押してすぐ閉じる場合を除く）
-  await D.reload(); await D.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); await sleep(1500);
-  await until(async () => (await deckTopics(D)).includes("古い話"), 15000);
-  check("開き直しても、カクしたまま（ほかの話は出る）", !(await deckTopics(D)).includes("新しい話") && (await deckTopics(D)).includes("古い話"));
-  await D.click('[data-act="info"]');
-  check("「しくみ」に、カクした話の数と「すべて戻す」が出る", /(カク|かく)した話：1件/.test(await D.textContent("#chat")));
-  await D.click('[data-act="unhide"]');
-  check("「すべて戻す」で、また出る", await until(async () => (await deckTopics(D)).includes("新しい話")) && !/(カク|かく)した話：/.test(await D.textContent("#chat")));
-  await D.click('[data-act="close"]');
-  // 非公開で受けていた話をカクすと、すぐ次の人へ回る
+  if (process.env.P) {   // テスト版：✕ かくす はお題の一番下。押すとぼかし、場所はそのまま。もう一度押すと見える
+    check("真ん中のお題の一番下に「✕ かくす」が重ねてある（お題ごとに並べない）", await D.isVisible('#card .kk2[data-act="hide"]') && (await D.$$('[data-act="hide"]')).length === 1 && /✕ かくす/.test(await D.textContent("#card .kk2")) && await D.evaluate(() => { const c = document.getElementById("card").getBoundingClientRect(), k = document.querySelector("#card .kk2").getBoundingClientRect(); return k.bottom <= c.bottom && c.bottom - k.bottom < 16; }));
+    const n0 = (await deckTopics(D)).length;
+    await D.click('[data-act="hide"]');
+    check("押すと「✕ かくし中」になり、お題と中身がぼける（場所はそのまま、並びの数も同じ）", await until(async () => /かくし中/.test(await D.textContent("#card .kk2")) && await D.evaluate(() => document.getElementById("card").classList.contains("hid") && getComputedStyle(document.querySelector("#card .hd")).filter.includes("blur"))) && (await deckTopics(D)).length === n0);
+    await D.click("#card .hd", {force: true}).catch(() => {}); await sleep(400);
+    check("かくし中のお題は、押しても開かない", await D.isHidden("#chat"));
+    check("ほかの人の画面は、ぼけない", await (async () => { await goTopic(C, "新しい話"); return !(await C.evaluate(() => document.getElementById("card").classList.contains("hid"))); })());
+    await sleep(300); await D.reload(); await D.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); await sleep(1500);
+    await goTopic(D, "新しい話");
+    check("開き直しても、かくし中のまま", await D.evaluate(() => document.getElementById("card").classList.contains("hid")));
+    await D.click('[data-act="hide"]');
+    check("もう一度押すと見える（「✕ かくす」に戻る）", await until(async () => !(await D.evaluate(() => document.getElementById("card").classList.contains("hid"))) && /✕ かくす$/.test(await D.textContent("#card .kk2"))));
+  } else {
+    check("お題のカードに「カクス」がある", await D.isVisible('[data-act="hide"]'));
+    await D.click('[data-act="hide"]');
+    check("カクスと、その話が自分の「受ける」から消える", await until(async () => !(await deckTopics(D)).includes("新しい話")) && /カクしました|かくしました/.test(await D.textContent("#toast")));
+    check("ほかの人の画面には、そのまま出る", (await deckTopics(C)).includes("新しい話"));
+    await sleep(300);   // しまい終わるのを待つ（押してすぐ閉じる場合を除く）
+    await D.reload(); await D.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); await sleep(1500);
+    await until(async () => (await deckTopics(D)).includes("古い話"), 15000);
+    check("開き直しても、カクしたまま（ほかの話は出る）", !(await deckTopics(D)).includes("新しい話") && (await deckTopics(D)).includes("古い話"));
+    await D.click('[data-act="info"]');
+    check("「しくみ」に、カクした話の数と「すべて戻す」が出る", /(カク|かく)した話：1件/.test(await D.textContent("#chat")));
+    await D.click('[data-act="unhide"]');
+    check("「すべて戻す」で、また出る", await until(async () => (await deckTopics(D)).includes("新しい話")) && !/(カク|かく)した話：/.test(await D.textContent("#chat")));
+    await D.click('[data-act="close"]');
+  }
+  // 非公開で受けていた話をかくすと、すぐ次の人へ回る
   const E = await device("E");
   await startNew(E); await E.fill("#tp", "非公開の話"); await E.fill("#txt", "だれか"); await E.click('[data-act="send"]');
   let holderP = null;
@@ -194,8 +213,8 @@ function relay(ws) {
   check("非公開の話が、だれかに手渡される", !!holderP, holderP && holderP.name);
   await goTopic(holderP, "非公開の話");
   await holderP.click('[data-act="hide"]');
-  check("受けていた非公開の話をカクすと、返して、ほかの人へすぐ回る", await until(async () => { for (const p of [A, B, C, D]) if (p !== holderP && await p.evaluate(() => window.__aiueo.pool().some(s => s.topic === "非公開の話"))) return true; return false; }, 20000));
-  check("返した人には、もう回ってこない", await holderP.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "非公開の話")));
+  check("受けていた非公開の話をかくすと、返して、ほかの人へすぐ回る", await until(async () => { for (const p of [A, B, C, D]) if (p !== holderP && await p.evaluate(() => window.__aiueo.pool().some(s => s.topic === "非公開の話"))) return true; return false; }, 20000));
+  if (!process.env.P) check("返した人には、もう回ってこない", await holderP.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "非公開の話")));
 
   // 見た目
   fs.mkdirSync(path.join(ROOT, "tests", "shots"), {recursive: true});

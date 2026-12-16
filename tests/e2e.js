@@ -69,7 +69,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   // 1. A が新しく始める（はじめから非公開が選ばれている） → 開いている B に渡る
   await startNew(A);
   check("新しく始めるとき、はじめは非公開が選ばれている", await A.getAttribute('[data-pub="0"]', "aria-checked") === "true" && await A.getAttribute('[data-pub="1"]', "aria-checked") === "false"); await A.fill("#tp", "テストの話"); await A.fill("#txt", "はじめのひとこと"); await A.click('[data-act="send"]');
-  check("A：書いたら関わった話に出る（1/10）", await until(async () => /テストの話/.test(await A.textContent(".list")) && /1\/10/.test(await A.textContent(".list"))));
+  check("A：書いたら関わった話に出る（1/10）", await until(async () => /テストの話/.test(await A.innerHTML(".list")) && /1\/10/.test(await A.innerHTML(".list"))));
   check("B：手渡されて、受けるの束にお題が出る", await until(async () => /テストの話/.test(await deckTopic(B)) && /1\/10/.test(await deckTopic(B)) && await canRecv(B)));
   check("A：次の人が書いていると表示される", await until(async () => /次の人が書いています/.test(await A.innerHTML(".list"))));
   const kl = () => store.filter(e => e.kind === 4140);
@@ -81,7 +81,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   await B.click('#card[data-act="recv"], button[data-act="recv"]');
   check("B：話の画面に A の行が「名無しのあ」で出る", /名無しのあ/.test(await B.textContent("#chat")) && /はじめのひとこと/.test(await B.textContent("#chat")));
   await B.fill("#txt", "ふたつめ"); await B.click('[data-act="send"]'); await B.waitForFunction(() => document.getElementById("chat").hidden);
-  check("B：書いたら関わった話に移る（2/10）", await until(async () => /2\/10/.test(await B.textContent(".list"))));
+  check("B：書いたら関わった話に移る（2/10）", await until(async () => /2\/10/.test(await B.innerHTML(".list"))));
   check("A：最後に書いた人でなければ、また受けられる", await until(async () => /2\/10/.test(await deckTopic(A))));
   const C = await device("C");
   let turn = 3, stuck = false;
@@ -153,7 +153,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   // 7. 公開の話：書いた人が閉じていても、あとから開いた人がすぐ受けられる（掲示板のように）
   const P1 = await device("P1");
   await startNew(P1); await P1.click('[data-pub="1"]'); await P1.fill("#tp", "公開の話"); await P1.fill("#txt", "だれでもどうぞ"); await P1.click('[data-act="send"]');
-  check("公開で書くと、関わった話に「公開」と出る", await until(async () => /公開・1\/10/.test(await P1.textContent(".list"))));
+  check("公開で書くと、関わった話に「公開」と出る", await until(async () => /公開・1\/10/.test(await P1.innerHTML(".list"))));
   const pubEv = () => store.filter(e => e.kind === 4140 && e.tags.some(t => t[0] === "t" && t[1] === PUBT));
   check("公開の話の記録には、かぎが見える形でついている（だれでも読める）", pubEv().length > 0 && pubEv().every(e => e.tags.some(t => t[0] === "k")));
   check("非公開の話の記録には、かぎはついていない", store.filter(e => e.kind === 4140 && !e.tags.some(t => t[1] === PUBT)).every(e => !e.tags.some(t => t[0] === "k")));

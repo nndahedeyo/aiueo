@@ -28,8 +28,12 @@ button{font:inherit;color:inherit}
 h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spacing:.08em}
 .list{display:flex;flex-direction:column;gap:8px}
 .row{background:var(--card);border:0;border-radius:18px;padding:12px 14px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.row{flex-direction:column;align-items:stretch;gap:2px}
+.row .r1,.row .r2{display:flex;align-items:baseline;gap:10px;min-width:0}
 .row b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .m{flex-shrink:0;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
+.row .lt{flex:1;min-width:0;font-size:13px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}   /* 入りきらないところは「…」 */
+.row .tm,.row .no{flex-shrink:0;font-size:11px;color:var(--sub);font-variant-numeric:tabular-nums}
+.row .fin{flex-shrink:0;padding:1px 8px;font-size:10.5px}
 .fin{font-size:11px;border-radius:99px;padding:2px 9px;background:var(--ok);color:#fff;white-space:nowrap}
 .empty{color:var(--sub);font-size:13px;padding:4px}
 .wrap .topic{position:relative;margin:0 auto 4px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .25s ease,opacity .25s ease}
@@ -44,15 +48,20 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 /* プレーヤーの操作欄：‹ つまみ › */
 .ctl{display:flex;align-items:center;gap:6px;margin:6px 0 2px}.ctl input{flex:1;min-width:0;accent-color:var(--down);height:28px;margin:0}
 .ctl.one input{visibility:hidden}
-.cb{flex-shrink:0;width:40px;height:40px;border:0;border-radius:50%;background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;padding:0 0 3px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
+.cb{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation;flex-shrink:0;width:40px;height:40px;border:0;border-radius:50%;background:var(--card);color:var(--ink);font-size:24px;line-height:1;cursor:pointer;padding:0 0 3px;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
 .cb:active{transform:scale(.88)}.cb:disabled{opacity:.3;cursor:default}
 .meta{display:flex;justify-content:space-between;align-items:center;margin:0 8px 8px;min-height:24px}.meta span{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 .kk{border:0;background:none;color:var(--sub);font-size:12px;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* 止まったお題の中身：ゆっくり縦に流れる */
 .wrap .tile.open{height:176px;display:flex;flex-direction:column;overflow:hidden}   /* どのお題も同じ、低めの高さ。その中で話の文字が流れる */
-.wrap .tile .tt{flex-shrink:0}.wrap .tile .go{flex-shrink:0}
+.wrap .tile .hd{flex-shrink:0}.wrap .tile .hd small,.wrap .tile .hd .go{font-family:var(--sans);font-weight:400}.wrap .tile .hd .go{font-weight:500}
+/* ✕ かくす：真ん中のお題の一番下にいつも重ねる。かくし中は中身をぼかし、場所はそのまま */
+.kk2{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:2;border:0;border-radius:99px;background:var(--bg);color:var(--sub);font-size:11.5px;padding:4px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 0 0 1px var(--line)}
+.kk2[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.wrap .tile.hid .hd,.wrap .tile.hid .flow{filter:blur(7px);opacity:.6;user-select:none;pointer-events:none}
+.wrap .tile.hid{cursor:default}
 .wrap .tile .flow{font-family:var(--sans);font-size:14px;font-weight:400;line-height:1.55;word-break:normal}
-.flow{flex:1;min-height:0;overflow-y:auto;margin:6px -16px -10px;padding:4px 14px 18px;text-align:left;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent)}
+.flow{flex:1;min-height:0;overflow-y:auto;margin:6px -16px -10px;padding:4px 14px 34px;text-align:left;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent)}
 .flow::-webkit-scrollbar{display:none}
 .flow .msg{margin-bottom:4px}.flow .msg .who{display:none}.flow .msg .bb{font-size:13px;padding:5px 10px;font-family:var(--sans);font-weight:400;line-height:1.55}.flow .msg .who{font-family:var(--sans);font-weight:400}
 .flow .note{text-align:center;font-size:12px;color:var(--sub);margin:4px 0 10px;font-family:var(--sans);font-weight:400}
@@ -79,6 +88,9 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .msg{display:flex;flex-direction:column;align-items:flex-start;margin-bottom:8px}
 .msg .who{font-size:11px;color:var(--sub);margin:0 0 2px 10px}
 .msg .bb{background:var(--bubble);border-radius:18px;padding:8px 13px;max-width:80%;word-break:break-word;white-space:pre-wrap}
+.msg .line{display:flex;align-items:flex-end;gap:6px;max-width:84%}.msg .line .bb{max-width:100%}.msg.r .line{flex-direction:row-reverse}
+.msg .tm{flex-shrink:0;font-size:10px;color:var(--sub);margin-bottom:3px;font-variant-numeric:tabular-nums}
+.day{text-align:center;margin:14px 0 10px}.day span{font-size:11px;color:var(--sub);background:var(--card);border-radius:99px;padding:3px 12px}
 .msg.r{align-items:flex-end}.msg.r .who{margin:0 10px 2px 0}   /* 1行ごとに左右を入れ替える（手渡していく流れが見える） */
 .msg.mine .bb{background:var(--me)}.msg.mine .who{color:var(--up)}   /* 自分の行は、位置ではなく色と「あなた」で見分ける */
 .done{text-align:center;color:var(--ok);font-size:12px;margin:10px 0}
@@ -128,7 +140,7 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
       <li><b>書いたものは、だれにも消せません。</b>自分にも、このアプリにも消せず、中継に残ります。</li>
       <li><b>名前・住所・電話番号・学校や勤め先・顔写真など、自分や人のことがわかることは書かないでください。</b></li>
       <li><b>相手はどこのだれかわかりません。</b>会う約束、お金やポイントの話、連絡先の交換には応じないでください。</li>
-      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題の「かくす」で自分の画面から外せます。</li>
+      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題の「✕ かくす」で、自分の画面ではぼかせます。</li>
       <li><b>書かれたリンクは押せない形で出します。</b>知らないアドレスを写して開くのは避けてください。</li>
       <li>非公開の話は、関わった人だけが読めますが、届くまで時間がかかることがあります。中継には、つないだ端末のネットの住所（IP）が見えます。</li>
   </ul>
@@ -184,7 +196,7 @@ const clean = (v, n) => typeof v === "string" ? v.replace(STRIP, "").trim().slic
 const OLD = "aiueo-test.v2";   // テスト版：本番の前の保存場所には触れない                            // 前の保存場所（はじめて開いたときに移して消す）
 const R = {};                                      // 話ごとの、外に出さない作業用（かぎ・自分の番号）
 const dropped = new Set(), delivered = new Set();  // わざと手放した話（合わせるときに戻さない）・中継に届いた記録（送り待ちに戻さない）
-const S = {k: null, st: {}, out: [], hide: [], hideClr: 0, seen: 0};   // seen：はじめての注意を読んだ    // hide：かくした話（自分の画面だけ）
+const S = {k: null, st: {}, out: [], hide: {}, seen: 0};   // hide：{話の番号: [1=かくし中 0=見える, 時刻]}（自分の画面だけ）   // seen：はじめての注意を読んだ    // hide：かくした話（自分の画面だけ）
 let db = null;
 // 同じ文かどうか：この日時より後の行は、全角半角・空白・記号・伸ばし棒の違いをならして比べる（記号だけの行は記号も比べる）。
 // それより前の行は、前の決まり（空白だけ除く）のまま。決まりを変えても、前からある話のつながりが変わらないように
@@ -227,9 +239,8 @@ function mergeMeta(m) {
   if (!m) return false; let ch = false;
   if (m.seen && !S.seen) { S.seen = m.seen; ch = true; }
   for (const e of m.out || []) if (e && !delivered.has(e.id) && !S.out.some(z => z.id === e.id)) { S.out.push(e); ch = true; }
-  const clr = m.hideClr || 0;   // 「すべて戻す」をした時刻。新しいほうに合わせる（戻したのに、ほかの画面から戻ってこないように）
-  if (clr > S.hideClr) { S.hide = (m.hide || []).slice(); S.hideClr = clr; ch = true; }
-  else if (clr === S.hideClr) for (const h of m.hide || []) if (!S.hide.includes(h)) { S.hide.push(h); ch = true; }
+  const hm = Array.isArray(m.hide) ? Object.fromEntries(m.hide.filter(h => typeof h === "string").map(h => [h, [1, 0]])) : (m.hide || {});   // 前の形（並び）も読む
+  for (const k in hm) { const v = hm[k]; if (Array.isArray(v) && (!S.hide[k] || v[1] > S.hide[k][1])) { S.hide[k] = [v[0] ? 1 : 0, +v[1] || 0]; ch = true; } }   // 話ごとに、新しいほうに合わせる
   return ch;
 }
 const keep = (k, s) => !s.pub || !R[k] || wrote(s);   // 公開の話は、自分が書いたものだけ端末に残す（見ただけの話はしまわない）
@@ -258,7 +269,7 @@ async function boot() {
 }
 const lastSig = new Map(); let lastMeta = "", saveT = 0, fullWarned = false;
 const sig = s => s ? [s.c.length, s.c.length && s.c[s.c.length - 1].id, s.marks.length, s.held, s.me, s.topic, s.bump].join("|") : "";
-const metaSig = () => [S.k, S.out.map(e => e.id).join(","), S.hide.join(","), S.hideClr, S.seen].join("|");
+const metaSig = () => [S.k, S.out.map(e => e.id).join(","), JSON.stringify(S.hide), S.seen].join("|");
 function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }   // まとめてしまう（長い話でも重くしない）
 // 変わった話だけを、しまってある方と合わせてから書き込む。書いたことを同じ端末のほかの画面に知らせる
 function saveNow() {
@@ -272,7 +283,7 @@ function saveNow() {
     const kv = tx.objectStore("kv");
     for (const k of todo) { const g = kv.get("st:" + k); g.onsuccess = () => { if (g.result) mergeStrand(k, g.result); const s = S.st[k]; if (s) { kv.put(pack(s), "st:" + k); lastSig.set(k, sig(s)); } }; }
     for (const k of gone) { kv.delete("st:" + k); lastSig.delete(k); }
-    if (ms !== lastMeta) { const g = kv.get("meta"); g.onsuccess = () => { mergeMeta(g.result); if (g.result && typeof g.result.k === "string") S.k = g.result.k; kv.put({k: S.k, out: S.out, hide: S.hide, hideClr: S.hideClr, seen: S.seen}, "meta"); lastMeta = metaSig(); }; }
+    if (ms !== lastMeta) { const g = kv.get("meta"); g.onsuccess = () => { mergeMeta(g.result); if (g.result && typeof g.result.k === "string") S.k = g.result.k; kv.put({k: S.k, out: S.out, hide: S.hide, seen: S.seen}, "meta"); lastMeta = metaSig(); }; }
     tx.oncomplete = () => { try { chan && chan.postMessage(todo); } catch (e) {} done(); };
     tx.onerror = tx.onabort = () => {
       for (const k of todo) lastSig.delete(k); lastMeta = "";
@@ -364,7 +375,7 @@ const bf = {q: [], cur: null};
 function need(sid) {
   const s = S.st[sid]; if (!s || bf.cur === sid || bf.q.includes(sid)) return; if (s.bfAt && Date.now() - s.bfAt < 30000) return;
   const mine = x => x && (!x.pub || wrote(x) || x.held);
-  if (!mine(s)) bf.q = bf.q.filter(k => mine(S.st[k]));   // 見ただけの公開の話は、いま見ているものだけ読み込む（前に見ていたものの順番待ちは取り消す）
+  if (!mine(s)) bf.q = bf.q.filter(k => mine(S.st[k]) || (S.st[k] && near(S.st[k])));   // 見ただけの公開の話は、真ん中と両隣だけ読み込む（通り過ぎたものの順番待ちは取り消す）
   bf.q.push(sid); pump();
 }
 function pump() {
@@ -446,7 +457,9 @@ async function take(ev) {
   if (!s.cl || o.i + 1 > s.cl.n) { s.cl = {n: o.i + 1, pk: ev.pubkey, at: ev.created_at}; s.clAt = Date.now(); }   // 届いたいちばん新しい行（まだ確かめていない）
   dirty.add(sid);
 }
-const focus = s => !s.pub || wrote(s) || s.held || s === view || s === deck[at] || bf.cur === s.id;
+const hidden = s => !!(S.hide[s.id] && S.hide[s.id][0]);   // かくし中（ぼかして見せる）
+const near = s => s === deck[at] || s === deck[at - 1] || s === deck[at + 1];   // 真ん中と両隣
+const focus = s => !s.pub || wrote(s) || s.held || s === view || near(s) || bf.cur === s.id;
 // 候補から、前の行につながる順に並べ直す（どの端末でも同じ結果）。10分より前に確定した行は動かさない
 // 候補から、前の行につながる順に並べ直す（どの端末でも同じ決まりで確かめるので、改造した道具で書かれても効く）
 function relink(s, all) {
@@ -495,7 +508,7 @@ function holder(s) { const n = cnt(s), m = s.marks.filter(m => m.n === n).pop();
 //  公開：最後に書いたのが自分でなく、だれかが開いて書いているところ（5分）でなければ、だれでも
 function pool() {
   return Object.values(S.st).filter(s => {
-    const n = cnt(s); if (!n || n >= LEN || S.hide.includes(s.id)) return false;   // かくした話は出さない
+    const n = cnt(s); if (!n || n >= LEN) return false;
     if (s.pub) { const lp = ready(s) ? s.lines[n - 1].pk : s.cl && s.cl.pk; if (R[s.id] && lp === R[s.id].pk) return false; const h = holder(s); return !(h && h.here !== herePk); }
     return s.held && ready(s) && s.lines.length === s.held && !lastMine(s);
   });
@@ -577,6 +590,15 @@ async function seedDemo() {
   }
 }
 
+// ---------- 時刻 ----------
+const pad = n => String(n).padStart(2, "0"), WD = "日月火水木金土";
+const hm = t => { const d = new Date(t * 1000); return d.getHours() + ":" + pad(d.getMinutes()); };
+const dayKey = t => { const d = new Date(t * 1000); return d.getFullYear() + "-" + d.getMonth() + "-" + d.getDate(); };
+const dayLabel = t => { const d = new Date(t * 1000); return (d.getFullYear() !== new Date().getFullYear() ? d.getFullYear() + "年" : "") + (d.getMonth() + 1) + "月" + d.getDate() + "日（" + WD[d.getDay()] + "）"; };
+const when = t => { const d = new Date(t * 1000), n = new Date(); if (dayKey(t) === dayKey(n / 1000)) return hm(t); return (d.getFullYear() !== n.getFullYear() ? d.getFullYear() + "/" : "") + (d.getMonth() + 1) + "/" + d.getDate(); };   // 今日なら時刻、ちがう日なら日付
+// 1行ぶん。左右交互、自分の行は色と「あなた」。tm があれば時刻も
+const msgHTML = (l, i, me, nm, tm) => { const mine = l.pk === me; return `<div class="msg ${i % 2 ? "r" : "l"}${mine ? " mine" : ""}"><div class="who">${mine ? "あなた" : "名無しの" + nm.get(l.pk)}</div><div class="line"><div class="bb">${esc(l.text)}</div>${tm ? `<span class="tm">${hm(l.at)}</span>` : ""}</div></div>`; };
+
 // ---------- 画面 ----------
 let deck = [], at = 0, mode = null, view = null;
 function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => el.hidden = true, 2600); }
@@ -600,14 +622,14 @@ function home() {   // はじめに枠を作り、あとは変わったところ
     <form class="tate" id="tate" autocomplete="off"><input id="newtp" maxlength="${TMAX}" placeholder="＋ お題" aria-label="お題（${TMAX}字まで）"><button class="newt" data-act="start">たてる</button></form>
     <div class="deckrow"><div id="cardbox"></div></div>
     <div class="ctl" id="seekrow"><button class="cb" data-act="prev" aria-label="戻す">‹</button><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><button class="cb" data-act="next" aria-label="飛ばす">›</button></div>
-    <div class="meta" id="meta"><span id="pos"></span><button class="kk" data-act="hide" aria-label="いま真ん中のお題をかくす（自分の画面から外す）">かくす</button></div>
-    <h2>関わった話</h2>
+    <div class="meta" id="meta"><span id="pos"></span></div>
+    <h2>かかわった話</h2>
     <div class="list" id="list"></div>
     <div id="seedbox"></div>`;
   document.querySelector(".how .net").className = "net" + (net.up ? " on" : "");
   $("seekrow").className = "ctl" + (n > 1 ? "" : " one");
   $("meta").hidden = !n;
-  const lh = `${mine.map(s => `<button class="row" data-open="${s.id}" aria-label="${esc(s.topic)}・${s.pub ? "公開" : "非公開"}・${esc(state(s))}"><b>${esc(s.topic)}</b>${done(s) ? `<span class="fin">完成</span>` : `<span class="m">${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</span>`}</button>`).join("") || `<p class="empty">まだありません。</p>`}`;   // お題と、必要なことだけ
+  const lh = `${mine.map(s => { const l = s.lines[s.lines.length - 1]; return `<button class="row" data-open="${s.id}" aria-label="${esc(s.topic)}・${s.pub ? "公開" : "非公開"}・${esc(state(s))}"><span class="r1"><b>${esc(s.topic)}</b><span class="tm">${l ? when(l.at) : ""}</span></span><span class="r2"><span class="lt">${l ? esc(l.text) : ""}</span>${done(s) ? `<span class="fin">完成</span>` : `<span class="no">${s.pub ? "" : "非公開 "}#${cnt(s)}</span>`}</span></button>`; }).join("") || `<p class="empty">まだありません。</p>`}`;   // お題・最新の書き込みと時刻・何レス目
   if (home.lh !== lh) { home.lh = lh; $("list").innerHTML = lh; }
   const sh = `<p class="seed">テスト版だけ：<button class="how" data-act="seed" ${seeded ? "disabled" : ""}>${seeded ? "試しの話を入れました" : "試しの話を入れる"}</button><br>知らないだれか役が書いた公開の話が8つ入ります（テスト版のほかの人にも届きます）。</p>`;
   if (home.sh !== sh) { home.sh = sh; $("seedbox").innerHTML = sh; }
@@ -619,10 +641,11 @@ let stripKey = "", target = null, glideT = 0, glideF = 0, curI = -1;
 const swipe = {on: false};   // 滑っているあいだは、描き直しを待つ（流れを止めない）
 function tileHTML(i) {
   const s = deck[i], c = i === at;
-  const a = !c ? `data-act="goto" data-i="${i}"` : s ? `id="card" data-act="recv" role="button" tabindex="0" aria-label="「${esc(s.topic || "")}」を開いて続きを書く"` : "";
   if (!s) return `<div class="topic tile none cur" id="card"><small>お題</small><div class="tt">いまは届いていません</div></div>`;   // お題がないときだけ
-  // 真ん中のお題は、そのお題の中で話の行がゆっくり縦に流れる（止まってから）。両隣は名前だけ
-  return `<div class="topic tile open${c ? " cur" : ""}" ${a}><small>お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><div class="tt">${esc(s.topic || "…")}</div><span class="go">続きを書く ›</span>${c ? `<div class="flow" id="pvin"></div>` : ""}</div>`;
+  const h = hidden(s);
+  const a = !c ? `data-act="goto" data-i="${i}"` : h ? `id="card"` : `id="card" data-act="recv" role="button" tabindex="0" aria-label="「${esc(s.topic || "")}」を開いて続きを書く"`;
+  // 真ん中のお題は、そのお題の中で話の行が流れる。一番下にいつも「✕ かくす」。かくし中はぼかして、場所はそのまま
+  return `<div class="topic tile open${c ? " cur" : ""}${h ? " hid" : ""}" ${a}><div class="hd"><small>お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</small><div class="tt">${esc(s.topic || "…")}</div><span class="go">続きを書く ›</span></div>${c && !h ? `<div class="flow" id="pvin"></div>` : `<div class="flow"></div>`}${c ? `<button class="kk2" data-act="hide" aria-pressed="${h}">${h ? "✕ かくし中" : "✕ かくす"}</button>` : ""}</div>`;
 }
 function paintCard() {
   const box = $("cardbox"); if (!box) return;
@@ -637,7 +660,7 @@ function paintCard() {
     const st = $("strip");
     deck.forEach((s, i) => {
       const el = st.children[i]; if (!el) return;
-      const sm = el.querySelector("small"), dv = el.querySelector(".tt"), t = `お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}`, tt = s.topic || "…";
+      const sm = el.querySelector(".hd small"), dv = el.querySelector(".tt"), t = `お題・${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}`, tt = s.topic || "…";
       if (sm && sm.textContent !== t) sm.textContent = t;
       if (dv && dv.textContent !== tt) dv.textContent = tt;   // 読み込みが進んでお題がわかったとき
     });
@@ -688,33 +711,40 @@ function updCtl() {
   const sk = $("seek"); if (sk) { sk.max = Math.max(deck.length - 1, 1); if (!seeking && !swipe.on) sk.value = at; }   // 流れているあいだは、上の連続した動きにまかせる
   $("pos").textContent = deck.length > 1 ? `${at + 1} / ${deck.length}` : "";
   clearTimeout(paintCard.t);   // いま見ているお題は、少し止まったら先に読み込んでおく（流しているあいだは読み込まない）
-  if (cur && !ready(cur)) paintCard.t = setTimeout(() => { if (deck[at] === cur && !ready(cur)) need(cur.id); }, 400);
+  if (cur) paintCard.t = setTimeout(() => {   // 止まったら、真ん中をすぐ、続けて両隣も先に読み込んでおく（流しているあいだは読み込まない）
+    if (swipe.on || seeking || deck[at] !== cur) return;
+    for (const x of [cur, deck[at + 1], deck[at - 1]]) if (x && !ready(x)) need(x.id);
+  }, 120);
   paintPreview();
 }
 // 止まったお題の中身を、下にゆっくり縦に流して見せる（押すと開く。指で触れたら止める。動きを減らす設定の端末では流さない）
 let pvSid = null, pvN = -1, pvOk = null, pvRaf = 0, pvT = 0, pvStop = false;
 const calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+function pvLines(s) {   // まだ全部そろっていなくても、届いた新しい行から先に見せる（行の番号の順）
+  if (s.lines.length && ready(s)) { const from = Math.max(0, s.lines.length - 60); return {list: s.lines.slice(from), from}; }
+  const by = new Map(); for (const y of s.c) { const o = by.get(y.i); if (!o || y.at < o.at || (y.at === o.at && y.id < o.id)) by.set(y.i, y); }
+  const list = [...by.values()].sort((a, b) => a.i - b.i).slice(-60); return {list, from: list.length ? list[0].i : 0};
+}
+let pvY = 0, pvRun = false;
 function paintPreview() {
-  const inn = $("pvin"), s = deck[at]; if (!inn || !s) { cancelAnimationFrame(pvRaf); return; }
-  if (swipe.on || seeking) return;   // 流しているあいだは変えない（止まってから）
-  const n = s.lines.length, ok = ready(s), sig = n + ":" + ok;
+  const inn = $("pvin"), s = deck[at]; if (!inn || !s || hidden(s)) { cancelAnimationFrame(pvRaf); pvRun = false; return; }
+  if (swipe.on || seeking) return;   // 滑っているあいだは変えない（止まってから）
+  const ok = ready(s), sig = s.c.length + ":" + s.lines.length + ":" + ok;
   if (inn.dataset.sid === s.id && inn.dataset.sig === sig) return;
   const fresh = inn.dataset.sid !== s.id; inn.dataset.sid = s.id; inn.dataset.sig = sig;
-  const me = R[s.id] && R[s.id].pk, nm = names(s), from = Math.max(0, n - 60);   // 長い話は、新しい60行だけ
-  inn.innerHTML = (from ? `<div class="note">…前の${from}行は、開くと読めます</div>` : "") +
-    s.lines.slice(from).map((l, k) => { const i = from + k, mine = l.pk === me; return `<div class="msg ${i % 2 ? "r" : "l"}${mine ? " mine" : ""}"><div class="who">${mine ? "あなた" : "名無しの" + nm.get(l.pk)}</div><div class="bb">${esc(l.text)}</div></div>`; }).join("") +
-    (!ok ? `<div class="note">読み込んでいます…</div>` : "");
-  if (fresh) { inn.scrollTop = 0; play(); }
+  const me = R[s.id] && R[s.id].pk, nm = names(s), {list, from} = pvLines(s), y = inn.scrollTop;
+  inn.innerHTML = (from ? `<div class="note">…前の${from}行は、開くと読めます</div>` : "") + list.map(l => msgHTML(l, l.i, me, nm, false)).join("") + (!ok && !list.length ? `<div class="note">読み込んでいます…</div>` : "");
+  if (fresh) { inn.scrollTop = pvY = 0; play(200); } else { inn.scrollTop = y; if (!pvRun && !pvStop) play(0); }   // 行が増えたら、止まっていた流れを続ける
 }
-function play() {
-  cancelAnimationFrame(pvRaf); clearTimeout(pvT); pvStop = false;
-  if (calm) return;
+function play(wait) {
+  cancelAnimationFrame(pvRaf); clearTimeout(pvT); if (wait) pvStop = false; pvRun = false;
+  if (calm || pvStop) return;
   pvT = setTimeout(() => {
     const inn = $("pvin"); if (!inn) return;
-    let last = performance.now(), y = inn.scrollTop;
-    const step = t => { const el = $("pvin"); if (!el || pvStop || el !== inn) return; y += (t - last) * 0.028; last = t; el.scrollTop = y; if (y < el.scrollHeight - el.clientHeight) pvRaf = requestAnimationFrame(step); };   // 1秒に28pxほど
+    let last = performance.now(); pvY = inn.scrollTop; pvRun = true;
+    const step = t => { const el = $("pvin"); if (!el || pvStop || el !== inn) { pvRun = false; return; } pvY += (t - last) * 0.028; last = t; el.scrollTop = pvY; if (pvY < el.scrollHeight - el.clientHeight) pvRaf = requestAnimationFrame(step); else pvRun = false; };   // 1秒に28pxほど
     pvRaf = requestAnimationFrame(step);
-  }, 900);
+  }, wait);
 }
 document.addEventListener("pointerdown", e => { if (e.target.closest("#pvin")) pvStop = true; });
 document.addEventListener("wheel", e => { if (e.target.closest && e.target.closest("#pvin")) pvStop = true; }, {passive: true});
@@ -751,7 +781,7 @@ function paintTrack(first) {
   const s = view, b = $("body"), tr = $("track"); if (!s || !tr) return;
   const stick = first || b.scrollHeight - b.scrollTop - b.clientHeight < 80, me = R[s.id] && R[s.id].pk, nm = names(s), ok = ready(s);
   tr.innerHTML = `<div class="topic"><div>${esc(s.topic || "…")}</div></div>
-    ${s.lines.map((l, i) => { const mine = l.pk === me; return `<div class="msg ${i % 2 ? "r" : "l"}${mine ? " mine" : ""}"><div class="who">${mine ? "あなた" : "名無しの" + nm.get(l.pk)}</div><div class="bb">${esc(l.text)}</div></div>`; }).join("")}
+    ${s.lines.map((l, i) => (i === 0 || dayKey(l.at) !== dayKey(s.lines[i - 1].at) ? `<div class="day"><span>${dayLabel(l.at)}</span></div>` : "") + msgHTML(l, i, me, nm, true)).join("")}
     ${!ok ? `<div class="wait">前の話を読み込んでいます…（${s.lines.length}/${cnt(s)}）</div>` : done(s) ? `<div class="done">${LEN}回つながって、できあがりました</div>` : mode === "read" ? `<div class="wait">${state(s)}</div>` : ""}`;
   if (mode === "recv" && ok && s.openN == null) {   // 読み込みが済んだところで、続きを書ける番になる
     s.openN = s.lines.length;
@@ -784,15 +814,14 @@ function info() {
       <h3>お題の並びと送り方</h3>
       <p>公開のお題は、動きがあった順に並びます。全員に同じ並びです。</p>
       <p><b>もぐる</b>：公開の話を書くとき、入力欄の左の「もぐる」を押してから書くと、お題の並びを上げずに書けます。</p>
-      <p><b>かくす</b>：お題の下の「かくす」で、いま真ん中にある話を自分の画面から外せます。ほかの人の画面は変わりません。</p>
+      <p><b>✕ かくす</b>：お題の一番下の「✕ かくす」を押すと、そのお題と中身がぼけて見えなくなります（場所はそのまま）。もう一度押すと見えます。自分の画面だけで、ほかの人の画面は変わりません。</p>
       <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、そのお題の中で話の行がゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題」の欄にお題を書いて、欄の中の「たてる」を押して始めます。長い話は、開いたときに分けて読み込みます。</p>
-      ${S.hide.length ? `<p>かくした話：${S.hide.length}件　<button class="how" data-act="unhide">すべて戻す</button></p>` : ""}
       <h3>気をつけること</h3>
       <ul class="cau">
       <li><b>書いたものは、だれにも消せません。</b>自分にも、このアプリにも消せず、中継に残ります。</li>
       <li><b>名前・住所・電話番号・学校や勤め先・顔写真など、自分や人のことがわかることは書かないでください。</b></li>
       <li><b>相手はどこのだれかわかりません。</b>会う約束、お金やポイントの話、連絡先の交換には応じないでください。</li>
-      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題の「かくす」で自分の画面から外せます。</li>
+      <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題の「✕ かくす」で、自分の画面ではぼかせます。</li>
       <li><b>書かれたリンクは押せない形で出します。</b>知らないアドレスを写して開くのは避けてください。</li>
       <li>非公開の話は、関わった人だけが読めますが、届くまで時間がかかることがあります。中継には、つないだ端末のネットの住所（IP）が見えます。</li>
       </ul>
@@ -811,6 +840,13 @@ const drafting = () => { const t = $("txt"), p = $("tp"); return !!((t && t.valu
 function recv() { syncDeck(); if (!deck[at]) return paintCard(); chat(deck[at], "recv"); }
 // お題を送る：すばやく続けて押したら、動きを省いてすぐ次へ
 let seeking = false;
+// ←→ のボタン：押している間は続けて送る・戻す
+let holdT = 0, holdI = 0, held = false;
+const stopHold = () => { clearTimeout(holdT); clearInterval(holdI); };
+document.addEventListener("pointerdown", e => { const b = e.target.closest(".cb"); if (!b || b.disabled) return; held = false; stopHold(); const d = b.dataset.act === "next" ? 1 : -1;
+  holdT = setTimeout(() => { held = true; flip(d); holdI = setInterval(() => { if (b.disabled) return stopHold(); flip(d); }, 140); }, 380); });
+document.addEventListener("pointerup", stopHold); document.addEventListener("pointercancel", stopHold);
+document.addEventListener("contextmenu", e => { if (e.target.closest(".cb")) e.preventDefault(); });   // スマホの長押しでメニューを出さない
 function flip(d) { go((target != null ? target : at) + d, true); }   // ←→・ボタン：すばやく続けて押しても、押した数だけ進む
 // つまみ：動かしたところのお題がすぐ出る
 // つまみ：動かしているあいだは、お題も指に合わせて連続して流れる。離すと、いちばん近いお題が真ん中に寄る
@@ -843,19 +879,21 @@ document.addEventListener("click", async e => {
   }
   if (a === "close") return closeChat();
   if (a === "info") return info();
+  if ((a === "next" || a === "prev") && held) { held = false; return; }   // 長押しのあとの「押した」は数えない
   if (a === "next") return flip(1);
   if (a === "goto") return go(+b.dataset.i, true);   // 両隣のお題を押すと、真ん中へ
   if (a === "prev") return flip(-1);
   if (a === "seed") { if (seeded) return; seeded = true; home(); toast("試しの話を入れています…"); await seedDemo(); deck = []; at = 0; toast("試しの話を8つ入れました"); return home(); }
   if (a === "first") { S.seen = Date.now(); $("first").hidden = true; saveNow(); beat(true); return; }   // 読んだあとで、受け取る人として手を挙げる
   if (a === "mole") { moleOn = !moleOn; b.setAttribute("aria-pressed", String(moleOn)); b.textContent = moleOn ? "もぐり中" : "もぐる"; updSend(); return toast(moleOn ? "もぐり中：お題の並びを上げません" : "もぐるのをやめました"); }
-  if (a === "hide") {   // かくす：この話を自分の画面から外す（ほかの人には何も変わらない）
+  if (a === "hide") {   // ✕ かくす：押すとそのお題と中身をぼかす（場所はそのまま）。もう一度押すと見える。自分の画面だけ
     const cur = deck[at]; if (!cur) return;
-    S.hide = S.hide.filter(h => h !== cur.id).concat(cur.id).slice(-500); saveNow();
-    if (!cur.pub && cur.held) mark(cur.id, "pass", cur.lines.length);   // 非公開で受けていた話は、すぐ次の人へ回るように返す
-    toast("かくしました（「しくみ」から戻せます）"); return home();
+    const h = !hidden(cur); S.hide[cur.id] = [h ? 1 : 0, Date.now()]; saveNow();
+    if (h && !cur.pub && cur.held) mark(cur.id, "pass", cur.lines.length);   // 非公開で受けていた話は、すぐ次の人へ回るように返す
+    const st = $("strip"); if (st && st.children[at]) st.children[at].outerHTML = tileHTML(at);
+    return updCtl();
   }
-  if (a === "unhide") { S.hide = []; S.hideClr = Date.now(); saveNow(); toast("かくした話を、すべて戻しました"); return info(); }
+
   if (a === "jump") { const bd = $("body"); bd.scrollTop = bd.scrollHeight; return updJump(); }
   if (a === "send") {
     const v = clean($("txt").value, MAX); if (!v || busy) return; busy = true;
