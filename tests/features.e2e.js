@@ -192,8 +192,11 @@ function relay(ws) {
   if (NEW) {   // テスト版：✕ かくす はお題の一番下。押すとぼかし、場所はそのまま。もう一度押すと見える
     check("操作欄の右端に「✕ かくす」がある（お題の中には重ねない）", await D.isVisible("#seekrow .kk3") && !(await D.$("#card [data-act=\"hide\"]")) && (await D.textContent(".kk3")) === "✕ かくす");
     const n0 = (await deckTopics(D)).length;
+    const geo = () => D.evaluate(() => ["#seek", '[data-act="prev"]', '[data-act="next"]', ".kk3"].map(q => { const r = document.querySelector(q).getBoundingClientRect(); return [Math.round(r.left), Math.round(r.width)]; }).join());
+    const g0 = await geo();
     await D.click('[data-act="hide"]');
-    check("押すと「かくし中」になり、お題と中身がぼける（場所はそのまま、並びの数も同じ）", await until(async () => (await D.textContent(".kk3")) === "✕ かくし中" && (await D.getAttribute(".kk3", "aria-pressed")) === "true" && await D.evaluate(() => document.getElementById("card").classList.contains("hid") && getComputedStyle(document.querySelector("#card .hd")).filter.includes("blur"))) && (await deckTopics(D)).length === n0);
+    check("押しても、つまみの幅と ←→ の位置は変わらない", await until(async () => (await D.textContent(".kk3")) === "かくし中") && (await geo()) === g0, g0 + " / " + await geo());
+    check("押すと「かくし中」になり、お題と中身がぼける（場所はそのまま、並びの数も同じ）", await until(async () => (await D.textContent(".kk3")) === "かくし中" && (await D.getAttribute(".kk3", "aria-pressed")) === "true" && await D.evaluate(() => document.getElementById("card").classList.contains("hid") && getComputedStyle(document.querySelector("#card .hd")).filter.includes("blur"))) && (await deckTopics(D)).length === n0);
     await D.click("#card .hd", {force: true}).catch(() => {}); await sleep(400);
     check("かくし中のお題は、押しても開かない", await D.isHidden("#chat"));
     check("ほかの人の画面は、ぼけない", await (async () => { await goTopic(C, "新しい話"); return !(await C.evaluate(() => document.getElementById("card").classList.contains("hid"))); })());
