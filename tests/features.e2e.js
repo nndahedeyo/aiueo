@@ -111,9 +111,16 @@ function relay(ws) {
     check("お題を押すと、その話がそのまま開く", await until(() => B.evaluate(() => !document.getElementById("chat").hidden && /古い話/.test(document.getElementById("track").textContent))));
     await B.click('[data-act="close"]');
     await goTopic(B, "古い話");
-    const box = await B.$eval("#card", el => { const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
-    await B.mouse.move(box.x, box.y); await B.mouse.down(); await B.mouse.move(box.x - 120, box.y, {steps: 6}); await B.mouse.up(); await sleep(400);
-    check("スワイプでお題を送ったときは、話は開かない", await B.isHidden("#chat"));
+    await goTopic(B, "新しい話"); const p0 = await B.textContent("#pos");
+    const tp = await B.$eval("#strip", el => { const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
+    await B.mouse.move(tp.x, tp.y); await B.mouse.wheel(260, 0); await sleep(700);   // 横に滑らせる（タッチの指と同じく、ふつうの横スクロール）
+    check("横に滑らせると、真ん中に来たお題に切り替わる（つまみの位置も追いつく）", (await B.textContent("#pos")) !== p0 && +(await B.$eval("#seek", el => el.value)) === +(await B.textContent("#pos")).split(" ")[0] || /新しく/.test(await B.textContent("#pos")), p0 + " → " + await B.textContent("#pos"));
+    const off = await B.$eval("#strip", el => { const c = document.getElementById("card"); return Math.abs(c.offsetLeft + c.offsetWidth / 2 - (el.scrollLeft + el.clientWidth / 2)); });
+    check("止まると、いちばん近いお題が真ん中に寄る", off < 30, Math.round(off) + "px ずれ");
+    check("滑らせたときは、話は開かない", await B.isHidden("#chat"));
+    const nb = await B.evaluate(() => { const c = document.getElementById("card"), n = c.previousElementSibling && c.previousElementSibling.dataset.i ? c.previousElementSibling : c.nextElementSibling; return n ? n.dataset.i : null; });
+    if (nb != null) { await B.click(`[data-i="${nb}"]`); await sleep(600); }
+    check("隣のお題を押すと、そのお題が真ん中に来る（開きはしない）", nb != null && await B.isHidden("#chat") && await B.evaluate(i => document.getElementById("card") === document.querySelector("#strip").children[+i], nb));
     await B.evaluate(() => window.__aiueo.toNew());
     check("並びのいちばん最後に「＋ 新しく始める」があり、→は押せない", /新しく始める/.test(await B.textContent("#card")) && await B.isDisabled('[data-act="next"]') && /新しく/.test(await B.textContent("#pos")));
     await B.click("#card");
