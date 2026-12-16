@@ -29,7 +29,7 @@ function relay(ws) {
     const ctx = await b.newContext({viewport: {width: 390, height: 780}}); await ctx.routeWebSocket(/.*/, relay);
     await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 30}; });
     const p = await ctx.newPage(); p.name = name; p.on("pageerror", e => errs.push(name + ": " + e.message));
-    await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); return p;
+    await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);; if (await p.isVisible("#first")) await p.click('[data-act="first"]'); return p;
   }
   const start = async (p, topic, text, pub) => { await p.click('[data-act="start"]'); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", text); await p.click('[data-act="send"]'); await p.waitForFunction(() => document.getElementById("chat").hidden); };
   const deckTopics = p => p.evaluate(() => { const S = window.__aiueo.S(); return window.__aiueo.pool().filter(s => s.pub).sort((a, b) => (b.bump || 0) - (a.bump || 0)).map(s => s.topic); });
@@ -77,6 +77,50 @@ function relay(ws) {
   await sleep(1500);
   check("改造した道具で同じ文（空白だけ違う）を書き込んでも、どの端末でもつながらない", await A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text === "ふつうに書いた", sid) && await B.evaluate(sid => { const s = window.__aiueo.S().st[sid]; return !s || s.lines.slice(-1)[0].text === "ふつうに書いた"; }, sid));
   check("同じ文の行のあとにも、ふつうの続きが書ける", await (async () => { await openTopic(B, "古い話"); await B.fill("#txt", "ちがう文"); await B.click('[data-act="send"]'); return until(() => A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text === "ちがう文", sid), 10000); })());
+
+  // テスト版だけの確かめ：見えない文字や記号でのすり抜け・リンク・モグルの文字・はじめての注意
+  if (process.env.P) {
+    const forge = async text => { const ev = await C.evaluate(async ([sid, PUBT, text]) => {
+      const s = window.__aiueo.S().st[sid], n = s.lines.length, prev = s.lines[n - 1].id, enc = new TextEncoder();
+      const key = await Sig.sha(new Uint8Array([...enc.encode("aiueo/key"), ...Sig.unhex(s.K)]));
+      const k = await crypto.subtle.importKey("raw", key, "AES-GCM", false, ["encrypt"]), iv = crypto.getRandomValues(new Uint8Array(12));
+      const ct = new Uint8Array(await crypto.subtle.encrypt({name: "AES-GCM", iv, additionalData: enc.encode(sid)}, k, enc.encode(JSON.stringify({t: "l", i: n, prev, text, topic: s.topic}))));
+      const b64 = u => btoa(String.fromCharCode(...u));
+      return Sig.signEvent({kind: 4140, tags: [["s", sid], ["t", PUBT], ["k", s.K], ["c", s.cpk]], content: "1:" + b64(iv) + ":" + b64(ct)}, Sig.newKey());
+    }, [sid, PUBT, text]); store.push(ev); for (const s of subs) if (match(s.f, ev)) try { s.ws.send(JSON.stringify(["EVENT", s.id, ev])); } catch (e) {} await sleep(1500); };
+    const last = () => A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text, sid);
+    await forge("ちが\u200bう\u200d文！！");
+    check("見えない文字や記号を足して同じ文をすり抜けようとしても、つながらない", await last() === "ちがう文", await last());
+    await forge("ＣＨＩＧＡＵ");
+    await forge("chigau");
+    check("全角と半角だけ違う同じ文も、つながらない", await last() === "ＣＨＩＧＡＵ", await last());
+    await forge("😂");
+    check("記号だけの短い行は、ふつうに書ける（ほかの記号だけの行と同じ扱いにしない）", await last() === "😂", await last());
+    await forge("\u202eくまにせ\u202chttps://example.com/x");
+    check("向きを入れ替える制御文字は取り除かれ、リンクは押せない文字として出る", await last() === "くまにせhttps://example.com/x" && await (async () => { await A.click(".list .row"); const ok = (await A.$$("#track a")).length === 0 && /example\.com/.test(await A.textContent("#track")); await A.click('[data-act="close"]'); return ok; })());
+    await openTopic(B, "古い話");
+    await B.click('[data-act="mole"]');
+    check("モグルは文字のボタンで、押すと「モグル中」になる", (await B.textContent('[data-act="mole"]')) === "モグル中" && await B.getAttribute('[data-act="mole"]', "aria-pressed") === "true");
+    await B.click('[data-act="mole"]'); await B.click('[data-act="close"]');
+    // はじめての注意
+    const ctxN = await b.newContext({viewport: {width: 390, height: 780}}); await ctxN.routeWebSocket(/.*/, relay);
+    await ctxN.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 30}; });
+    const N = await ctxN.newPage(); N.on("pageerror", e => errs.push("N: " + e.message));
+    await N.goto(U); await N.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    const ft = await N.textContent("#first");
+    check("はじめて開くと、だれにでも注意が出る（消せない・個人情報・会う約束やお金・荒らし・リンク）", await N.isVisible("#first") && /だれにも消せません/.test(ft) && /住所・電話番号/.test(ft) && /会う約束/.test(ft) && /カクス/.test(ft) && /リンク/.test(ft));
+    const nPk = await N.evaluate(() => window.__aiueo.herePk);
+    await sleep(4500);
+    check("注意を読むまでは、受け取る人として手を挙げない（話が手渡されない）", !(await A.evaluate(pk => window.__aiueo.here.has(pk), nPk)));
+    await N.click('[data-act="first"]');
+    check("「わかりました」で閉じ、手を挙げる", await N.isHidden("#first") && await until(() => A.evaluate(pk => window.__aiueo.here.has(pk), nPk), 6000));
+    await sleep(400); await N.reload(); await N.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    check("2回目からは出ない", await N.isHidden("#first"));
+    await N.click('[data-act="info"]');
+    check("同じ注意は「しくみ」でいつでも読める", /気をつけること/.test(await N.textContent("#chat")) && /会う約束/.test(await N.textContent("#chat")));
+    await N.screenshot({path: path.join(ROOT, "tests", "shots", "info-test.png")});
+    await ctxN.close();
+  }
 
   // ---- カクス ----
   const D = await device("D");

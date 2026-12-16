@@ -45,7 +45,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
     await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 10}; });
     const p = await ctx.newPage(); p.name = name;
     p.on("pageerror", e => errs.push(name + ": " + e.message)); p.on("console", m => { if (m.type() === "error") errs.push(name + ": " + m.text()); });
-    await p.goto(URL0); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3, null, {timeout: 10000});
+    await p.goto(URL0); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3, null, {timeout: 10000});; if (await p.isVisible("#first")) await p.click('[data-act="first"]')
     p.ctx = ctx; return p;
   }
   const deckTopic = p => p.evaluate(() => { const c = document.getElementById("card"); return c ? c.textContent : "";   /* 「いまは届いていません」のカードには id がない */ });
