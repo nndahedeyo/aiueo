@@ -30,12 +30,19 @@ function relay(ws) { if (!/^wss:\/\/(relay\.damus\.io|nos\.lol|relay\.primal\.ne
 
   // 書いた本人・あとから来た人は票を入れられない
   await open(E, "みんなで決める話"); await longPress(E, "荒らしの行");
-  check("自分の書き込みには、かくすを入れられない", /自分の書き込みには/.test(await E.textContent("#toast")));
+  const blurred = (p, t) => p.evaluate(t => { const l = Object.values(window.__aiueo.S().st).flatMap(s => s.lines).find(l => l.text === t); const b = l && document.querySelector('#track .bb[data-id="' + l.id + '"]'); return !!b && b.classList.contains("blur") && getComputedStyle(b).filter.includes("blur"); }, t);
+  const myVote = (p, t) => p.evaluate(t => { const s = Object.values(window.__aiueo.S().st).find(s => s.lines.some(l => l.text === t)), l = s.lines.find(l => l.text === t); return Object.values((s.v || {})[l.id] || {}).filter(v => v[0]).length; }, t);
+  check("長押しすると、その吹き出しがぼける", await blurred(E, "荒らしの行") && /ぼかしました/.test(await E.textContent("#toast")));
+  check("自分の書き込みをぼかしても、票にはならない", (await myVote(E, "荒らしの行")) === 0);
+  await longPress(E, "荒らしの行");
+  check("もう一度長押しすると、もとに戻る", !(await blurred(E, "荒らしの行")) && /もとに戻しました/.test(await E.textContent("#toast")));
+  await longPress(E, "Bの行"); await sleep(800);
+  check("その書き込みより前から書いていない人がぼかしても、票にはならない", await blurred(E, "Bの行") && (await myVote(E, "Bの行")) === 0);
   await longPress(E, "Bの行");
-  check("その書き込みより前から書いていない人は、票を入れられない", /前から書いている人だけ/.test(await E.textContent("#toast")));
+  check("ぼかしは自分の画面だけ（ほかの人の画面はぼけない）", await (async () => { await open(A, "みんなで決める話"); return !(await blurred(A, "Bの行")); })());
   // B・C の2票では、まだ見える（3票以上が要る）
   for (const p of [B, C]) { await open(p, "みんなで決める話"); await longPress(p, "荒らしの行"); }
-  check("長押しで票が入り、吹き出しに印がつく", await B.evaluate(() => !!document.querySelector("#track .bb.voted")) && /かくすを入れました/.test(await C.textContent("#toast")));
+  check("前から書いていた参加者がぼかすと、票になる", await blurred(B, "荒らしの行") && await until(async () => (await myVote(A, "荒らしの行")) === 2, 8000));
   await sleep(1500); await open(A, "みんなで決める話");
   check("2票では、まだ見える", !(await gone(A, "荒らしの行")));
   await open(D, "みんなで決める話"); await longPress(D, "荒らしの行");
@@ -45,15 +52,14 @@ function relay(ws) { if (!/^wss:\/\/(relay\.damus\.io|nos\.lol|relay\.primal\.ne
   await F.click('[data-act="close"]');
   // 1票取り消すと、また見える
   await open(D, "みんなで決める話"); await longPress(D, "荒らしの行");
-  check("票を取り消すと（2票に戻ると）、また見える", /取り消しました/.test(await D.textContent("#toast")) && await until(async () => { await open(A, "みんなで決める話"); return !(await gone(A, "荒らしの行")); }, 10000));
+  check("ぼかしを戻すと票も取り消され（2票に戻り）、また見える", /もとに戻しました/.test(await D.textContent("#toast")) && await until(async () => { await open(A, "みんなで決める話"); return !(await gone(A, "荒らしの行")); }, 10000));
   // お題：参加者5人の3票以上かつ過半数で、並びから見えなくなる
   for (const p of [A, B, C, D, E]) await p.click('[data-act="close"]').catch(() => {});
-  for (const p of [B, C]) { await go(p, "みんなで決める話"); await p.click('#card [data-act="hide"]'); await sleep(800); }
+  for (const p of [B, C]) { await go(p, "みんなで決める話"); await p.click('[data-act="hide"]'); await sleep(800); }
   await sleep(1500);
   check("お題の票が2つでは、ほかの人の並びに残る", await inPool(F, "みんなで決める話"));
-  await go(D, "みんなで決める話"); await D.click('#card [data-act="hide"]');
+  await go(D, "みんなで決める話"); await D.click('[data-act="hide"]');
   check("参加者の3票（5人の過半数）で、だれの並びからも見えなくなる", await until(async () => !(await inPool(F, "みんなで決める話")) && !(await inPool(A, "みんなで決める話")), 15000));
-  check("参加者でない人の「✕ かくす」は票にならない（自分の画面でぼかすだけ）", await F.evaluate(() => true));
   // 動きのないお題は見えなくなる（試験では5秒）
   const G = await dev("G", 5), H = await dev("H", 5);
   await G.fill("#newtp", "だれも来ない話"); await G.click("#tate .newt"); await G.click('[data-pub="1"]'); await G.fill("#txt", "ひとり"); await G.click('[data-act="send"]'); await G.waitForFunction(() => document.getElementById("chat").hidden);

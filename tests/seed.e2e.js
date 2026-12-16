@@ -12,7 +12,7 @@ const A=await dev("test/");ok("テスト版のトップに「試しの話を入�
 await A.click('[data-act="seed"]');
 ok("押すと8つのお題が届き、「1 / 8」と出る",await until(async()=>/1 \/ 8/.test(await A.textContent("#pos"))),await A.textContent("#pos"));
 ok("ボタンは「試しの話を入れました」になり、もう押せない",await A.isDisabled('[data-act="seed"]'));
-ok("お題の右上に「カクス」がある",await A.isVisible('[data-act="hide"]'));
+ok("操作欄に「かくす」がある",await A.isVisible('[data-act="hide"]'));
 await A.click('[data-act="recv"]');await until(()=>A.evaluate(()=>document.querySelectorAll(".msg").length>0));
 ok("受けると話が読め、入力欄の左に「モグル」がある",await A.isVisible('[data-act="mole"]')&&/^(モグル|もぐる)$/.test(await A.textContent('[data-act="mole"]')),await A.textContent("#track"));
 await A.click('[data-act="close"]');
