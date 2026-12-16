@@ -68,9 +68,9 @@ function relay(ws) {
   await ctx.routeWebSocket(/.*/, relay);
   await ctx.addInitScript(() => { window.AIUEO_TEST = {tick: 700}; });   // 長さ（1000回）・読み込みの区切り（300件）は本番のまま
   const errs = [];
-  const open = async () => { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); return p; };
+  const open = async () => { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); if (await p.isVisible("#first")) await p.click('[data-act="first"]'); return p; };
   const p = await open();
-  const pos = () => p.textContent("#pos"), card = () => p.textContent("#cardbox");
+  const pos = () => p.textContent("#pos"), card = () => p.textContent("#card");   // 真ん中のお題
 
   // お題がたくさんあるとき
   check("41のお題が届き、つまみに「1 / 41」と出る", await until(async () => /^1 \/ 41$/.test(await pos())), await pos());
@@ -80,11 +80,11 @@ function relay(ws) {
   check("←キーで戻る", await until(async () => /^3 \/ 41$/.test(await pos()), 2000));
   for (let i = 0; i < 8; i++) await p.click('[data-act="next"]');
   check("→ボタンをすばやく8回押しても、取りこぼさない（11番目）", await until(async () => /^11 \/ 41$/.test(await pos()), 2000), await pos());
-  await p.$eval("#seek", el => { el.value = 30; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); });
-  check("つまみを動かすと、そのお題がすぐ出る（30番目）", /^30 \/ 41$/.test(await pos()) && /お題・公開/.test(await card()));
+  await p.$eval("#seek", el => { el.value = 29; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); });
+  check("つまみを動かすと、そのお題がすぐ出る（30番目）", await until(async () => /^30 \/ 41$/.test(await pos()) && /お題・公開/.test(await card()), 2000), await pos());
   // 長い話のカードを探す
   let found = false;
-  for (let v = 1; v <= 41 && !found; v++) { await p.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }, v); if (/長い長い話/.test(await card())) found = true; }
+  for (let v = 0; v <= 40 && !found; v++) { await p.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }, v); await sleep(80); if (/長い長い話/.test(await card())) found = true; }
   check("長い話のカードが、乗っ取られていないお題で出る", found && !/乗っ取/.test(await card()), await card());
   const tf = Date.now();
   check("カードに 999/1000 と出る", await until(async () => /999\/1000/.test(await card()), 30000), await card());
@@ -123,10 +123,10 @@ function relay(ws) {
   await ctx2.addInitScript(() => { window.AIUEO_TEST = {tick: 700}; });
   const q = await ctx2.newPage(); q.on("pageerror", e => errs.push(e.message));
   const cdp = await ctx2.newCDPSession(q); await cdp.send("Emulation.setCPUThrottlingRate", {rate: 4});
-  await q.goto(U); await q.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3, null, {timeout: 30000});
+  await q.goto(U); await q.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3, null, {timeout: 30000}); if (await q.isVisible("#first")) await q.click('[data-act="first"]');
   const t1b = Date.now();
   check("遅い端末でも、さかのぼって探して、埋もれていたお題も届く（41）", await until(async () => /\/ 41/.test(await q.textContent("#pos")), 60000), ((Date.now() - t1b) / 1000).toFixed(1) + "秒");
-  let v = 1; for (; v <= 45; v++) { await q.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); }, v); if (/長い話その2/.test(await q.textContent("#cardbox"))) break; }
+  let v = 0; for (; v <= 45; v++) { await q.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }, v); await sleep(150); if (/長い話その2/.test(await q.textContent("#card"))) break; }
   const t2 = Date.now();
   const ok2 = await until(() => q.evaluate(() => { const s = Object.values(window.__aiueo.S().st).find(s => s.topic === "長い話その2"); return s && s.lines.length >= 999; }), 120000);
   check("遅い端末（計算4倍遅く）でも、1000行の話を読み込める", ok2, ((Date.now() - t2) / 1000).toFixed(1) + "秒");

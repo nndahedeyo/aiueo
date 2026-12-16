@@ -80,7 +80,7 @@ function relay(ws) {
   check("同じ文の行のあとにも、ふつうの続きが書ける", await (async () => { await openTopic(B, "古い話"); await B.fill("#txt", "ちがう文"); await B.click('[data-act="send"]'); return until(() => A.evaluate(sid => window.__aiueo.S().st[sid].lines.slice(-1)[0].text === "ちがう文", sid), 10000); })());
 
   // テスト版だけの確かめ：見えない文字や記号でのすり抜け・リンク・モグルの文字・はじめての注意
-  if (process.env.P) {
+  {   // 見えない文字・リンク・左右交互・ボタンなし・はじめての注意（本番とテスト版の両方で）
     const forge = async text => { const ev = await C.evaluate(async ([sid, PUBT, text]) => {
       const s = window.__aiueo.S().st[sid], n = s.lines.length, prev = s.lines[n - 1].id, enc = new TextEncoder();
       const key = await Sig.sha(new Uint8Array([...enc.encode("aiueo/key"), ...Sig.unhex(s.K)]));

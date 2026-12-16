@@ -15,7 +15,7 @@ function relay(ws) {
   });
 }
 (async () => {
-  const srv = http.createServer((q, r) => { if (q.url === "/old.html" && process.env.OLD) { r.writeHead(200, {"content-type": "text/html; charset=utf-8"}); return r.end(fs.readFileSync(process.env.OLD)); } const f = path.join(ROOT, q.url === "/" ? "index.html" : q.url.split("?")[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
+  const srv = http.createServer((q, r) => { if (q.url === "/prev.html" && process.env.PREV) { r.writeHead(200, {"content-type": "text/html; charset=utf-8"}); return r.end(fs.readFileSync(process.env.PREV)); } if (q.url === "/old.html" && process.env.OLD) { r.writeHead(200, {"content-type": "text/html; charset=utf-8"}); return r.end(fs.readFileSync(process.env.OLD)); } const f = path.join(ROOT, q.url === "/" ? "index.html" : q.url.split("?")[0]); if (!fs.existsSync(f)) { r.writeHead(404); return r.end(); } r.writeHead(200, {"content-type": f.endsWith(".js") ? "text/javascript" : "text/html; charset=utf-8"}); r.end(fs.readFileSync(f)); }).listen(0);
   const U = "http://127.0.0.1:" + srv.address().port + "/";
   const b = await chromium.launch(), ctx = await b.newContext({viewport: {width: 390, height: 780}});
   await ctx.routeWebSocket(/.*/, relay);
@@ -50,6 +50,21 @@ function relay(ws) {
     check("移した話は、自分の話と分かる（受けるに出ない）", await o.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "前の版で書いた話")));
     await o.reload(); await o.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
     check("開き直しても、移した話が残る", await until(async () => /前の版で書いた話/.test(await list(o)), 5000));
+  }
+  // ひとつ前の本番（大きな保存場所を使い始めた版）で書いた話が、新しい版でもそのまま読めるか
+  if (process.env.PREV) {
+    const c3 = await b.newContext({viewport: {width: 390, height: 780}}); await c3.routeWebSocket(/.*/, relay);
+    await c3.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 10}; });
+    const v = await c3.newPage(); v.on("pageerror", e => errs.push("prev: " + e.message));
+    await v.goto(U + "prev.html"); await v.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    await v.click('[data-act="start"]'); await v.fill("#tp", "ひとつ前の版の話"); await v.fill("#txt", "前の版で書いた"); await v.click('[data-act="send"]'); await sleep(1500);
+    await v.evaluate(() => window.__aiueo.saveNow());
+    await v.goto(U); await v.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    check("ひとつ前の版から開くと、はじめての注意が1回出る", await v.isVisible("#first"));
+    await v.click('[data-act="first"]');
+    check("ひとつ前の版で書いた話が、そのまま自分の話として一覧に出る", await until(async () => /ひとつ前の版の話/.test(await list(v)), 5000) && await v.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "ひとつ前の版の話")));
+    await v.click(".list .row");
+    check("開くと、自分の行が「あなた」と出る", await until(() => v.evaluate(() => [...document.querySelectorAll("#track .msg.mine .who")].some(w => w.textContent === "あなた"))));
   }
   check("画面のエラーがない", errs.length === 0); if (errs.length) console.log(errs.join("\n"));
   await b.close(); srv.close();
