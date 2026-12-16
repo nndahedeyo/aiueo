@@ -4,6 +4,7 @@ const {chromium} = require("playwright");
 const ROOT = path.resolve(__dirname, "..");
 let bad = 0; const check = (l, c) => { if (!c) bad++; console.log((c ? "OK  " : "NG  ") + l); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function startNew(p) { await p.evaluate(() => window.__aiueo.toNew && window.__aiueo.toNew()); await p.click('[data-act="start"]'); }   // テスト版は「新しく始める」がお題の並びのいちばん最後
 async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 const store = [], subs = new Set();
 const match = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) && Object.keys(f).filter(k => k[0] === "#").every(k => (e.tags || []).some(t => t[0] === k.slice(1) && f[k].includes(t[1])));
@@ -21,7 +22,7 @@ function relay(ws) {
   await ctx.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 10}; });
   const errs = [];
   const open = async () => { const p = await ctx.newPage(); p.on("pageerror", e => errs.push(e.message)); await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);; if (await p.isVisible("#first")) await p.click('[data-act="first"]'); return p; };
-  const write = async (p, topic, pub) => { await p.click('[data-act="start"]'); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", "本文 " + topic); await p.click('[data-act="send"]'); await sleep(1500); };
+  const write = async (p, topic, pub) => { await startNew(p); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", "本文 " + topic); await p.click('[data-act="send"]'); await sleep(1500); };
   const list = p => p.textContent(".list");
   // 初めての端末で、2つの画面をほぼ同時に開く（かぎが2つできうる場面）
   const [t1, t2] = await Promise.all([open(), open()]);

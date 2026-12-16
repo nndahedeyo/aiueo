@@ -5,6 +5,7 @@ const ROOT = path.resolve(__dirname, "..");
 let bad = 0; const check = (l, c, extra) => { if (!c) bad++; console.log((c ? "OK  " : "NG  ") + l + (extra ? "（" + extra + "）" : "")); };
 const PUBT = process.env.P ? "aiueo-test-pub" : "aiueo-pub";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function startNew(p) { await p.evaluate(() => window.__aiueo.toNew && window.__aiueo.toNew()); await p.click('[data-act="start"]'); }   // テスト版は「新しく始める」がお題の並びのいちばん最後
 async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 
 const store = [], subs = new Set(); let realSockets = 0;
@@ -31,7 +32,7 @@ function relay(ws) {
     const p = await ctx.newPage(); p.name = name; p.on("pageerror", e => errs.push(name + ": " + e.message));
     await p.goto(U); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);; if (await p.isVisible("#first")) await p.click('[data-act="first"]'); return p;
   }
-  const start = async (p, topic, text, pub) => { await p.click('[data-act="start"]'); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", text); await p.click('[data-act="send"]'); await p.waitForFunction(() => document.getElementById("chat").hidden); };
+  const start = async (p, topic, text, pub) => { await startNew(p); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", text); await p.click('[data-act="send"]'); await p.waitForFunction(() => document.getElementById("chat").hidden); };
   const deckTopics = p => p.evaluate(() => { const S = window.__aiueo.S(); return window.__aiueo.pool().filter(s => s.pub).sort((a, b) => (b.bump || 0) - (a.bump || 0)).map(s => s.topic); });
   const cardTopic = p => p.evaluate(() => { const c = document.querySelector("#card div"); return c ? c.textContent : ""; });
   async function goTopic(p, t) { await until(async () => { const max = +(await p.getAttribute("#seek", "max")); for (let v = 1; v <= max; v++) { await p.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }, v); if ((await cardTopic(p)).includes(t)) return true; } return false; }, 15000); }
@@ -56,7 +57,7 @@ function relay(ws) {
   check("話を開き直すと、モグルは押されていない状態に戻る", await A.getAttribute('[data-act="mole"]', "aria-pressed") === "false");
   await A.fill("#txt", "ふつうに書いた"); await A.click('[data-act="send"]'); await A.waitForFunction(() => document.getElementById("chat").hidden);
   check("ふつうに書くと、古い話が上がる（いちばん先になる）", await until(async () => (await deckTopics(C))[0] === "古い話", 15000), JSON.stringify(await deckTopics(C)));
-  check("非公開の話には、モグラのボタンは出ない（並びがないため）", await (async () => { await B.click('[data-act="start"]'); const v = await B.isVisible('[data-act="mole"]'); await B.click('[data-act="close"]'); return !v; })());
+  check("非公開の話には、モグラのボタンは出ない（並びがないため）", await (async () => { await startNew(B); const v = await B.isVisible('[data-act="mole"]'); await B.click('[data-act="close"]'); return !v; })());
 
   // ---- 同じ文の連投 ----
   await openTopic(C, "古い話");
@@ -102,6 +103,25 @@ function relay(ws) {
     await B.click('[data-act="mole"]');
     check("モグルは文字のボタンで、押すと「モグル中」になる", (await B.textContent('[data-act="mole"]')) === "モグル中" && await B.getAttribute('[data-act="mole"]', "aria-pressed") === "true");
     await B.click('[data-act="mole"]'); await B.click('[data-act="close"]');
+    // 「受ける」「送る」のボタンなしで成り立つか
+    check("「受ける」「送る」の大きなボタンはない", (await B.$$("#home .btns, #home .big")).length === 0);
+    await goTopic(B, "古い話");
+    check("お題に「続きを書く ›」が添えてある", /続きを書く/.test(await B.textContent("#card")));
+    await B.click("#card .go");
+    check("お題を押すと、その話がそのまま開く", await until(() => B.evaluate(() => !document.getElementById("chat").hidden && /古い話/.test(document.getElementById("track").textContent))));
+    await B.click('[data-act="close"]');
+    await goTopic(B, "古い話");
+    const box = await B.$eval("#card", el => { const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
+    await B.mouse.move(box.x, box.y); await B.mouse.down(); await B.mouse.move(box.x - 120, box.y, {steps: 6}); await B.mouse.up(); await sleep(400);
+    check("スワイプでお題を送ったときは、話は開かない", await B.isHidden("#chat"));
+    await B.evaluate(() => window.__aiueo.toNew());
+    check("並びのいちばん最後に「＋ 新しく始める」があり、→は押せない", /新しく始める/.test(await B.textContent("#card")) && await B.isDisabled('[data-act="next"]') && /新しく/.test(await B.textContent("#pos")));
+    await B.click("#card");
+    check("押すと新しく始める画面になる（はじめは非公開）", await until(() => B.isVisible("#tp")) && await B.getAttribute('[data-pub="0"]', "aria-checked") === "true");
+    await B.click('[data-act="close"]');
+    await goTopic(B, "古い話"); await B.keyboard.press("Enter");
+    check("Enter キーでも、見ているお題が開く", await until(() => B.evaluate(() => !document.getElementById("chat").hidden)));
+    await B.click('[data-act="close"]');
     // はじめての注意
     const ctxN = await b.newContext({viewport: {width: 390, height: 780}}); await ctxN.routeWebSocket(/.*/, relay);
     await ctxN.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 30}; });
@@ -141,7 +161,7 @@ function relay(ws) {
   await D.click('[data-act="close"]');
   // 非公開で受けていた話をカクすと、すぐ次の人へ回る
   const E = await device("E");
-  await E.click('[data-act="start"]'); await E.fill("#tp", "非公開の話"); await E.fill("#txt", "だれか"); await E.click('[data-act="send"]');
+  await startNew(E); await E.fill("#tp", "非公開の話"); await E.fill("#txt", "だれか"); await E.click('[data-act="send"]');
   let holderP = null;
   await until(async () => { for (const p of [A, B, C, D]) if (await p.evaluate(() => window.__aiueo.pool().some(s => s.topic === "非公開の話"))) { holderP = p; return true; } return false; }, 20000);
   check("非公開の話が、だれかに手渡される", !!holderP, holderP && holderP.name);
@@ -152,9 +172,10 @@ function relay(ws) {
 
   // 見た目
   fs.mkdirSync(path.join(ROOT, "tests", "shots"), {recursive: true});
-  await A.screenshot({path: path.join(ROOT, "tests", "shots", "home-kakusu.png")});
-  await openTopic(A, "新しい話"); await A.screenshot({path: path.join(ROOT, "tests", "shots", "mole-off.png")});
-  await A.click('[data-act="mole"]'); await sleep(400); await A.screenshot({path: path.join(ROOT, "tests", "shots", "mole-on.png")});
+  // 見た目の確かめ（「新しい話」を最後に書いたのは A なので、A の並びには出ない。書いていない C で開く）
+  await goTopic(C, "新しい話"); await C.screenshot({path: path.join(ROOT, "tests", "shots", "home-kakusu.png")});
+  await openTopic(C, "新しい話"); await C.screenshot({path: path.join(ROOT, "tests", "shots", "mole-off.png")});
+  await C.click('[data-act="mole"]'); await sleep(400); await C.screenshot({path: path.join(ROOT, "tests", "shots", "mole-on.png")});
   check("本物の中継へは0本", realSockets === 0);
   check("画面のエラーがない", errs.length === 0); if (errs.length) console.log(errs.join("\n"));
   await b.close(); srv.close();

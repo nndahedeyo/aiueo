@@ -6,6 +6,7 @@ const ROOT = path.resolve(__dirname, "..");
 const log = []; const check = (l, c) => { if (!c) process.exitCode = 1; log.push((c ? "OK  " : "NG  ") + l); console.log((c ? "OK  " : "NG  ") + l); };
 const PUBT = process.env.P ? "aiueo-test-pub" : "aiueo-pub";
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function startNew(p) { await p.evaluate(() => window.__aiueo.toNew && window.__aiueo.toNew()); await p.click('[data-act="start"]'); }   // テスト版は「新しく始める」がお題の並びのいちばん最後
 async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 
 // ---- まねの中継：残る種類はしまい、残らない種類（20000〜29999）は、いまつながっている人に流すだけ ----
@@ -49,7 +50,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
     p.ctx = ctx; return p;
   }
   const deckTopic = p => p.evaluate(() => { const c = document.getElementById("card"); return c ? c.textContent : "";   /* 「いまは届いていません」のカードには id がない */ });
-  const canRecv = p => p.evaluate(() => !document.querySelector('[data-act="recv"]').disabled);
+  const canRecv = p => p.evaluate(() => (r => !!r && !r.disabled)(document.querySelector('[data-act="recv"]')));
   async function write(p, text) {
     await p.click('[data-act="recv"]'); await p.fill("#txt", text); await p.click('[data-act="send"]');
     await p.waitForFunction(() => document.getElementById("chat").hidden);
@@ -66,7 +67,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("話がなくても、お題のカードと←戻す・飛ばす→は残り、「いまは届いていません」と出る（ボタンは押せない）", await A.isVisible(".deckrow .topic") && /いまは届いていません/.test(await A.textContent(".deckrow")) && await A.isDisabled('[data-act="prev"]') && await A.isDisabled('[data-act="next"]'));
 
   // 1. A が新しく始める（はじめから非公開が選ばれている） → 開いている B に渡る
-  await A.click('[data-act="start"]');
+  await startNew(A);
   check("新しく始めるとき、はじめは非公開が選ばれている", await A.getAttribute('[data-pub="0"]', "aria-checked") === "true" && await A.getAttribute('[data-pub="1"]', "aria-checked") === "false"); await A.fill("#tp", "テストの話"); await A.fill("#txt", "はじめのひとこと"); await A.click('[data-act="send"]');
   check("A：書いたら関わった話に出る（1/10）", await until(async () => /テストの話/.test(await A.textContent(".list")) && /1\/10/.test(await A.textContent(".list"))));
   check("B：手渡されて、受けるの束にお題が出る", await until(async () => /テストの話/.test(await deckTopic(B)) && /1\/10/.test(await deckTopic(B)) && await canRecv(B)));
@@ -101,7 +102,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   await A.click('[data-act="close"]');
 
   // 3. 前に関わった人のだれからでも渡し直せる：最後に書いた人も、受けた人もいなくなったとき
-  await A.click('[data-act="start"]'); await A.fill("#tp", "渡し直しの話"); await A.fill("#txt", "1"); await A.click('[data-act="send"]');
+  await startNew(A); await A.fill("#tp", "渡し直しの話"); await A.fill("#txt", "1"); await A.click('[data-act="send"]');
   let first = null;
   await until(async () => { for (const p of [B, C]) if (/渡し直しの話/.test(await deckTopic(p))) { first = p; return true; } return false; });
   check("新しい話がだれかに渡る", !!first);
@@ -123,7 +124,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("つながっていないと、「しくみ」に「つながっていません」と出る", await until(async () => /つながっていません/.test(await A.textContent("#chat"))));
   await A.click('[data-act="close"]');
   const before = kl().length;
-  await A.click('[data-act="start"]'); await A.fill("#tp", "切れていた話"); await A.fill("#txt", "あとで届く"); await A.click('[data-act="send"]');
+  await startNew(A); await A.fill("#tp", "切れていた話"); await A.fill("#txt", "あとで届く"); await A.click('[data-act="send"]');
   await sleep(500);
   check("切れているあいだは中継に届かず、端末に残る", kl().length === before && await A.evaluate(() => window.__aiueo.S().out.length > 0));
   down = false;
@@ -131,7 +132,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
 
   // 5. いたずら：お題に HTML を入れても、そのまま文字として出る。かぎのない記録は無視される
   const C2 = D;
-  await C2.click('[data-act="start"]'); await C2.fill("#tp", "<img src=x onerror=alert(1)>"); await C2.fill("#txt", "<b>太字?</b>"); await C2.click('[data-act="send"]');
+  await startNew(C2); await C2.fill("#tp", "<img src=x onerror=alert(1)>"); await C2.fill("#txt", "<b>太字?</b>"); await C2.click('[data-act="send"]');
   await until(async () => /onerror/.test(await C2.textContent(".list")));
   check("HTML は文字として出る（実行されない）", (await C2.$$(".list img")).length === 0 && /<img src=x/.test(await C2.textContent(".list")));
   const sid = await C2.evaluate(() => Object.keys(window.__aiueo.S().st).find(k => window.__aiueo.S().st[k].topic.startsWith("<img")));
@@ -151,7 +152,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
 
   // 7. 公開の話：書いた人が閉じていても、あとから開いた人がすぐ受けられる（掲示板のように）
   const P1 = await device("P1");
-  await P1.click('[data-act="start"]'); await P1.click('[data-pub="1"]'); await P1.fill("#tp", "公開の話"); await P1.fill("#txt", "だれでもどうぞ"); await P1.click('[data-act="send"]');
+  await startNew(P1); await P1.click('[data-pub="1"]'); await P1.fill("#tp", "公開の話"); await P1.fill("#txt", "だれでもどうぞ"); await P1.click('[data-act="send"]');
   check("公開で書くと、関わった話に「公開」と出る", await until(async () => /公開・1\/10/.test(await P1.textContent(".list"))));
   const pubEv = () => store.filter(e => e.kind === 4140 && e.tags.some(t => t[0] === "t" && t[1] === PUBT));
   check("公開の話の記録には、かぎが見える形でついている（だれでも読める）", pubEv().length > 0 && pubEv().every(e => e.tags.some(t => t[0] === "k")));

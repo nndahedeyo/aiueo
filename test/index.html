@@ -75,6 +75,8 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .pick button small{font-family:var(--sans);font-weight:400;font-size:11px;color:var(--sub);line-height:1.45}
 .pick button[aria-checked="true"]{border-color:var(--up)}
 .topic{position:relative}
+.topic.open{cursor:pointer}.topic .go{display:block;margin-top:6px;font-size:12px;color:var(--down);font-weight:500}
+.topic.new div{color:var(--up)}.topic.new .go{color:var(--sub)}
 .kakusu{position:absolute;top:8px;right:10px;border:0;background:var(--bg);color:var(--sub);border-radius:99px;padding:2px 9px;font-size:11px;cursor:pointer}
 .first{position:fixed;inset:0;z-index:20;background:var(--bg);overflow:auto;padding:calc(24px + env(safe-area-inset-top,0px)) max(20px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px))}
 .firstin{max-width:480px;margin:0 auto}.fh{font-family:var(--maru);font-size:22px;color:var(--ink);letter-spacing:0;margin:0 0 8px}
@@ -553,7 +555,7 @@ function toast(t) { const el = $("toast"); el.textContent = t; el.hidden = false
 const pbar = s => `<span class="pbar"><i style="width:${Math.min(100, cnt(s) / LEN * 100)}%"></i></span>`;
 // 名無しの「あ」から順に。26人目からは「あ2」のように数字をつける
 function names(s) { const m = new Map(); for (const l of s.lines) if (!m.has(l.pk)) { const j = m.size; m.set(l.pk, NAMES[j % NAMES.length] + (j >= NAMES.length ? Math.floor(j / NAMES.length) + 1 : "")); } return m; }
-function state(s) { if (done(s)) return "できあがり"; return `${cnt(s)}/${LEN}・` + (holder(s) ? "次の人が書いています" : s.pub ? "だれかが受けるのを待っています" : "次に開いている人を待っています"); }
+function state(s) { if (done(s)) return "できあがり"; return `${cnt(s)}/${LEN}・` + (holder(s) ? "次の人が書いています" : s.pub ? "だれかが続きを書くのを待っています" : "次に開いている人を待っています"); }
 let drawT = 0;
 function draw() { if (drawT) return; drawT = setTimeout(() => { drawT = 0; drawNow(); }, 120); }   // 続けて届いても、まとめて描く
 function drawNow() {
@@ -566,13 +568,9 @@ function home() {
   syncDeck(); const n = deck.length;
   $("home").innerHTML = `
     <div class="top"><h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1><button class="how" data-act="info"><span class="net ${net.up ? "on" : ""}"></span>しくみ</button></div>
-    <p class="lead"><span class="tb">テスト版</span>知らないだれかの話を受けとって、続きを書いて、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
+    <p class="lead"><span class="tb">テスト版</span>届いたお題を押して続きを書き、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
     <div class="deckrow"><button class="side" data-act="prev" aria-label="戻す"><i>←</i><small>戻す</small></button><div id="cardbox" style="flex:1;min-width:0"></div><button class="side" data-act="next" aria-label="飛ばす"><i>→</i><small>飛ばす</small></button></div>
-    <div class="seek ${n > 1 ? "" : "one"}"><input id="seek" type="range" min="1" max="${Math.max(n, 1)}" value="${at + 1}" aria-label="お題を選ぶ"><span id="pos"></span></div>
-    <div class="btns">
-      <button class="big down" data-act="recv" ${n ? "" : "disabled"}><span class="ar">↓</span>受ける<small>${n ? "話が届いています" : "開いているあいだに届きます"}</small></button>
-      <button class="big up" data-act="start"><span class="ar">↑</span>送る<small>新しく話を始める</small></button>
-    </div>
+    <div class="seek ${n ? "" : "one"}"><input id="seek" type="range" min="1" max="${n + 1}" value="${at + 1}" aria-label="お題を選ぶ"><span id="pos"></span></div>
     <h2>関わった話</h2>
     <div class="list">${mine.map(s => `<button class="row" data-open="${s.id}"><span class="t"><b>${esc(s.topic)}</b><span class="m">${s.pub ? "公開・" : ""}${state(s)}</span></span>${done(s) ? `<span class="fin">完成</span>` : pbar(s)}</button>`).join("") || `<p class="empty">まだありません。</p>`}</div>
     <p class="seed">テスト版だけ：<button class="how" data-act="seed" ${seeded ? "disabled" : ""}>${seeded ? "試しの話を入れました" : "試しの話を入れる"}</button><br>知らないだれか役が書いた公開の話が8つ入ります（テスト版のほかの人にも届きます）。</p>`;
@@ -581,19 +579,20 @@ function home() {
 // お題のところだけを描き直す（つまみを動かしているあいだも止まらない）
 function paintCard() {
   const cur = deck[at], box = $("cardbox"); if (!box) return;
-  box.innerHTML = cur ? `<div class="topic" id="card"><button class="kakusu" data-act="hide" aria-label="この話をカクす（自分の画面から外す）">カクス</button><small>お題・${cur.pub ? "公開" : "非公開"}・${cnt(cur)}/${LEN}</small><div>${esc(cur.topic || "…")}</div></div>` : `<div class="topic none"><small>お題</small><div>いまは届いていません</div></div>`;
-  document.querySelector('[data-act="prev"]').disabled = !cur || at === 0;
-  document.querySelector('[data-act="next"]').disabled = !cur || at >= deck.length - 1;
-  const sk = $("seek"); if (sk && !seeking) { sk.max = Math.max(deck.length, 1); sk.value = at + 1; }
-  $("pos").textContent = deck.length > 1 ? `${at + 1} / ${deck.length}` : "";
+  // お題を押すと開いて続きを書ける。並びのいちばん最後（お題がないときはそれだけ）が「新しく始める」
+  box.innerHTML = cur ? `<div class="topic open" id="card" data-act="recv" role="button" tabindex="0" aria-label="「${esc(cur.topic || "")}」を開いて続きを書く"><button class="kakusu" data-act="hide" aria-label="この話をカクす（自分の画面から外す）">カクス</button><small>お題・${cur.pub ? "公開" : "非公開"}・${cnt(cur)}/${LEN}</small><div>${esc(cur.topic || "…")}</div><span class="go">続きを書く ›</span></div>` : `<div class="topic open new" id="card" data-act="start" role="button" tabindex="0"><small>${deck.length ? "新しい話" : "お題はいまは届いていません"}</small><div>＋ 新しく始める</div><span class="go">お題と最初のひとことを書く ›</span></div>`;
+  document.querySelector('[data-act="prev"]').disabled = at === 0;
+  document.querySelector('[data-act="next"]').disabled = at >= deck.length;
+  const sk = $("seek"); if (sk && !seeking) { sk.max = deck.length + 1; sk.value = at + 1; }
+  $("pos").textContent = !deck.length ? "" : cur ? `${at + 1} / ${deck.length}` : "新しく";
   if ($("card")) swipe($("card"));
   clearTimeout(paintCard.t);   // いま見ているお題は、少し止まったら先に読み込んでおく（つまみで流しているあいだは読み込まない）
   if (cur && !ready(cur)) paintCard.t = setTimeout(() => { if (deck[at] === cur && !ready(cur)) need(cur.id); }, 400);
 }
 function syncDeck() {   // 並びは「動きがあった順」の1つだけ（全員に同じ）。モグルで書かれた行は数えない
-  const p = pool(), cur = deck[at], key = s => s.bump || 0;
+  const p = pool(), cur = deck[at], onNew = deck.length > 0 && at >= deck.length, key = s => s.bump || 0;   // お題がなかったときに届いたら、そのお題を見せる
   deck = p.sort((a, b) => !!a.pub - !!b.pub || key(b) - key(a)).slice(0, 300);   // いま見ているお題は、並びが変わっても同じものを見続ける
-  at = cur && deck.includes(cur) ? deck.indexOf(cur) : Math.min(at, Math.max(deck.length - 1, 0));
+  at = onNew ? deck.length : cur && deck.includes(cur) ? deck.indexOf(cur) : Math.min(at, deck.length);   // 「新しく始める」を見ていたら、そのまま
 }
 
 let pickPub = false;   // 新しく始めるとき：はじめは非公開
@@ -645,17 +644,17 @@ function info() {
     <div class="body"><div class="track info">
       <h3>公開と非公開</h3>
       <p>話を始めるときに選べます（はじめは非公開）。</p>
-      <p><b>公開</b>：だれでも読めます。開いている人ならだれでも、すぐ続きを書けます。だれかが開くと、5分のあいだは、ほかの人の「受ける」から外れます。だれでも書けるので、荒らされることもあります。</p>
+      <p><b>公開</b>：だれでも読めます。開いている人ならだれでも、すぐ続きを書けます。だれかが開くと、5分のあいだは、ほかの人のお題の並びから外れます。だれでも書けるので、荒らされることもあります。</p>
       <p><b>非公開</b>：その話に関わった人だけが読めます。</p>
       <h3>届くまでの時間（非公開）</h3>
-      <p>話をあずかるサーバーを置いていないので、<b>渡す人と受ける人がどちらもこの画面を開いているときだけ届きます。</b>次の人を探して渡すのは、その話に前に書いた人のだれかの端末です。人が少ないうちは、次の人に渡るまで数分から数日かかることがあります。遅れるだけで、話はなくなりません。</p>
+      <p>話をあずかるサーバーを置いていないので、<b>渡す人と受け取る人がどちらもこの画面を開いているときだけ届きます。</b>次の人を探して渡すのは、その話に前に書いた人のだれかの端末です。人が少ないうちは、次の人に渡るまで数分から数日かかることがあります。遅れるだけで、話はなくなりません。</p>
       <h3>長さと決まり</h3>
       <p>1つの話は${LEN}回まで、1回は${MAX}字まで、お題は${TMAX}字までです。同じ人が続けて書くことはできません。直前の20行と同じ文は、続きとしてつながりません（どの端末でも表示されません）。</p>
       <h3>お題の並びと送り方</h3>
       <p>公開のお題は、動きがあった順に並びます。全員に同じ並びです。</p>
       <p><b>モグル</b>：公開の話を書くとき、入力欄の左の「モグル」を押してから書くと、お題の並びを上げずに書けます。</p>
       <p><b>カクス</b>：お題の右上の「カクス」で、その話を自分の画面から外せます。ほかの人の画面は変わりません。</p>
-      <p>届いているお題は、←→・左右のスワイプ・お題の下のつまみで、すばやく送れます。長い話は、開いたときに分けて読み込みます。</p>
+      <p>届いているお題は、←→・左右のスワイプ・お題の下のつまみで、すばやく送れます。お題を押すと開いて続きを書けます。いちばん最後まで送ると「＋ 新しく始める」があります。長い話は、開いたときに分けて読み込みます。</p>
       ${S.hide.length ? `<p>カクした話：${S.hide.length}件　<button class="how" data-act="unhide">すべて戻す</button></p>` : ""}
       <h3>気をつけること</h3>
       <ul class="cau">
@@ -678,13 +677,13 @@ function info() {
 }
 function closeChat() { $("chat").hidden = true; mode = view = null; subStrands(); home(); }
 const drafting = () => { const t = $("txt"), p = $("tp"); return !!((t && t.value.trim()) || (p && p.value.trim())); };
-function recv() { syncDeck(); if (!deck.length) return toast("いまは届いていません"); chat(deck[at], "recv"); }
+function recv() { syncDeck(); if (!deck[at]) return paintCard(); chat(deck[at], "recv"); }
 // お題を送る：すばやく続けて押したら、動きを省いてすぐ次へ
 let flipping = 0, seeking = false;
 function flip(d) {
   const nx = at + d;
   if (nx < 0) return slideBack();
-  if (nx >= deck.length) { toast("いま届いている話は、ここまでです"); return slideBack(); }
+  if (nx > deck.length) return slideBack();   // いちばん最後は「新しく始める」
   at = nx;   // 位置はすぐ進める（動きは見た目だけ）
   const tr = $("card");
   if (!tr || flipping) { clearTimeout(flipping); flipping = 0; return paintCard(); }
@@ -694,18 +693,19 @@ function flip(d) {
 function slideBack() { const tr = $("card"); if (tr) { tr.style.transform = ""; tr.style.opacity = 1; } }
 function swipe(el) {
   let x0 = null, y0 = 0, dx = 0;
-  el.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = 0; swipe.on = true; });
+  el.addEventListener("pointerdown", e => { x0 = e.clientX; y0 = e.clientY; dx = 0; swipe.on = true; swipe.moved = false; });
   el.addEventListener("pointermove", e => { if (x0 === null) return; dx = e.clientX - x0; if (Math.abs(dx) < Math.abs(e.clientY - y0)) return; el.style.transition = "none"; el.style.transform = `translateX(${dx}px) rotate(${dx / 40}deg)`; el.style.opacity = 1 - Math.min(Math.abs(dx) / 400, .5); });
-  const end = () => { if (x0 === null) return; el.style.transition = ""; x0 = null; swipe.on = false; if (dx < -60) flip(1); else if (dx > 60 && at > 0) flip(-1); else slideBack(); };
+  const end = () => { if (x0 === null) return; el.style.transition = ""; x0 = null; swipe.on = false; swipe.moved = Math.abs(dx) > 8; if (dx < -60) flip(1); else if (dx > 60 && at > 0) flip(-1); else slideBack(); };
   el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end); el.addEventListener("pointerleave", end);
 }
 // つまみ：動かしたところのお題がすぐ出る
-document.addEventListener("input", e => { if (e.target.id !== "seek") return; seeking = true; at = Math.min(Math.max(+e.target.value - 1, 0), Math.max(deck.length - 1, 0)); paintCard(); });
+document.addEventListener("input", e => { if (e.target.id !== "seek") return; seeking = true; at = Math.min(Math.max(+e.target.value - 1, 0), deck.length); paintCard(); });
 document.addEventListener("change", e => { if (e.target.id === "seek") seeking = false; });
 document.addEventListener("pointerup", () => { if (seeking) { seeking = false; draw(); } });
 let busy = false;
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act],[data-open],[data-pub]"); if (!b) return;
+  if (b.id === "card" && swipe.moved) { swipe.moved = false; return; }   // スワイプで送ったときは開かない
   if (b.dataset.open) { const s = S.st[b.dataset.open]; return s && chat(s, "read"); }
   if (b.dataset.pub) { pickPub = b.dataset.pub === "1"; document.querySelectorAll(".pick [data-pub]").forEach(x => x.setAttribute("aria-checked", String(x === b))); return; }
   const a = b.dataset.act;
@@ -749,6 +749,7 @@ document.addEventListener("click", async e => {
     if (e.key === "Escape" && !c.hidden && !drafting()) return closeChat();
     if (!c.hidden || e.target.closest("input,textarea") || e.altKey || e.ctrlKey || e.metaKey) return;   // トップでは ← → でお題を送る
     if (e.key === "ArrowRight") { e.preventDefault(); flip(1); } else if (e.key === "ArrowLeft") { e.preventDefault(); flip(-1); }
+    else if (e.key === "Enter" && e.target.closest("#card,body") && !e.target.closest("button:not(#card),input")) { e.preventDefault(); if (deck[at]) recv(); else { pickPub = false; chat(null, "new"); } }
   });
 })();
 
@@ -772,7 +773,7 @@ document.addEventListener("click", async e => {
   if (chan) chan.onmessage = async e => { if (Array.isArray(e.data) && await pull(e.data)) { for (const sid of Object.keys(S.st)) await prep(sid); subStrands(); draw(); } };   // 同じ端末のほかの画面で書いたものも映す
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") { beat(true); handTick(); } else saveNow(); });
   window.addEventListener("pagehide", saveNow);
-  window.__aiueo = {S: () => S, here, net, herePk, handTick, R, pool, ready, cnt, saveNow,
+  window.__aiueo = {toNew: () => { syncDeck(); at = deck.length; paintCard(); }, S: () => S, here, net, herePk, handTick, R, pool, ready, cnt, saveNow,
     dump: async () => { if (!db) return ""; const kv = db.transaction("kv").objectStore("kv"); return JSON.stringify([await req(kv.getAllKeys()), await req(kv.getAll())]); }};   // 試験のための窓（動きは変えない）
 })();
 </script>

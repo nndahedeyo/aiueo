@@ -9,6 +9,7 @@ const Sig = require("../sig.js");
 const ROOT = path.resolve(__dirname, "..");
 let bad = 0; const check = (l, c, extra) => { if (!c) bad++; console.log((c ? "OK  " : "NG  ") + l + (extra ? "（" + extra + "）" : "")); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function startNew(p) { await p.evaluate(() => window.__aiueo.toNew && window.__aiueo.toNew()); await p.click('[data-act="start"]'); }   // テスト版は「新しく始める」がお題の並びのいちばん最後
 async function until(fn, ms = 20000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 
 // ---- ページと同じ作り方で、話の記録を作る ----
