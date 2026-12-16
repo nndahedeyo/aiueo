@@ -577,7 +577,7 @@ function home() {   // はじめに枠を作り、あとは変わったところ
     <div class="top"><h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1><button class="how" data-act="info"><span class="net ${net.up ? "on" : ""}"></span>しくみ</button></div>
     <p class="lead"><span class="tb">テスト版</span>届いたお題を押して続きを書き、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
     <div class="deckrow"><button class="side" data-act="prev" aria-label="戻す"><i>←</i><small>戻す</small></button><div id="cardbox" style="flex:1;min-width:0"></div><button class="side" data-act="next" aria-label="飛ばす"><i>→</i><small>飛ばす</small></button></div>
-    <div class="seek" id="seekrow"><input id="seek" type="range" min="1" max="1" value="1" aria-label="お題を選ぶ"><span id="pos"></span></div>
+    <div class="seek" id="seekrow"><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><span id="pos"></span></div>
     <h2>関わった話</h2>
     <div class="list" id="list"></div>
     <div id="seedbox"></div>`;
@@ -631,6 +631,16 @@ function centerOn(i, smooth) {
   st.scrollTo({left, behavior: smooth ? "smooth" : "auto"});
 }
 let quiet = false;
+function frac() {   // 並びのどこを見ているか（お題1つを1として、途中も含めた位置）
+  const st = $("strip"), c0 = st.children[0], c1 = st.children[1];
+  const step = c1 ? c1.offsetLeft - c0.offsetLeft : 1, mid = st.scrollLeft + st.clientWidth / 2;
+  return Math.max(0, Math.min(deck.length, (mid - c0.offsetLeft - c0.offsetWidth / 2) / step));
+}
+function scrollToFrac(v) {   // つまみの位置に合わせて、お題を途中まで流す
+  const st = $("strip"), c0 = st.children[0], c1 = st.children[1]; if (!c0) return;
+  const step = c1 ? c1.offsetLeft - c0.offsetLeft : 1;
+  st.scrollLeft = c0.offsetLeft + c0.offsetWidth / 2 + v * step - st.clientWidth / 2;
+}
 function nearest() {
   const st = $("strip"), c0 = st.children[0], c1 = st.children[1];
   const step = c1 ? c1.offsetLeft - c0.offsetLeft : 1, mid = st.scrollLeft + st.clientWidth / 2;
@@ -639,14 +649,18 @@ function nearest() {
 function onGlide() {
   if (quiet) { quiet = false; return; }
   swipe.on = true; clearTimeout(glideT);
-  if (!glideF) glideF = requestAnimationFrame(() => { glideF = 0; if (target == null && $("strip")) { const i = nearest(); if (i !== at) { at = i; markCur(); updCtl(); } } });
+  if (!glideF) glideF = requestAnimationFrame(() => {
+    glideF = 0; if (!$("strip")) return;
+    const sk = $("seek"); if (sk && !seeking) sk.value = frac();   // つまみも、お題の流れといっしょに連続して動く
+    if (target == null) { const i = nearest(); if (i !== at) { at = i; markCur(); updCtl(); } }
+  });
   glideT = setTimeout(() => { swipe.on = false; target = null; if ($("strip")) { at = nearest(); markCur(); updCtl(); } if (swipe.later) { swipe.later = false; draw(); } }, 160);   // 止まったら、そのお題に決める（待っていた描き直しがあれば、ここで）
 }
 function updCtl() {
   const cur = deck[at];
   document.querySelector('[data-act="prev"]').disabled = at === 0;
   document.querySelector('[data-act="next"]').disabled = at >= deck.length;
-  const sk = $("seek"); if (sk && !seeking) { sk.max = deck.length + 1; sk.value = at + 1; }
+  const sk = $("seek"); if (sk) { sk.max = Math.max(deck.length, 1); if (!seeking && !swipe.on) sk.value = at; }   // 流れているあいだは、上の連続した動きにまかせる
   $("pos").textContent = !deck.length ? "" : cur ? `${at + 1} / ${deck.length}` : "新しく";
   clearTimeout(paintCard.t);   // いま見ているお題は、少し止まったら先に読み込んでおく（流しているあいだは読み込まない）
   if (cur && !ready(cur)) paintCard.t = setTimeout(() => { if (deck[at] === cur && !ready(cur)) need(cur.id); }, 400);
@@ -745,9 +759,20 @@ function recv() { syncDeck(); if (!deck[at]) return paintCard(); chat(deck[at], 
 let seeking = false;
 function flip(d) { go((target != null ? target : at) + d, true); }   // ←→・ボタン：すばやく続けて押しても、押した数だけ進む
 // つまみ：動かしたところのお題がすぐ出る
-document.addEventListener("input", e => { if (e.target.id !== "seek") return; seeking = true; go(+e.target.value - 1, false); });
-document.addEventListener("change", e => { if (e.target.id === "seek") seeking = false; });
-document.addEventListener("pointerup", () => { if (seeking) { seeking = false; if (swipe.later) { swipe.later = false; draw(); } } });
+// つまみ：動かしているあいだは、お題も指に合わせて連続して流れる。離すと、いちばん近いお題が真ん中に寄る
+document.addEventListener("input", e => {
+  if (e.target.id !== "seek" || !$("strip")) return;
+  if (!seeking) { seeking = true; $("strip").style.scrollSnapType = "none"; }   // 動かしているあいだは、途中で吸い寄せない
+  target = null; scrollToFrac(+e.target.value);
+});
+function seekEnd() {
+  if (!seeking) return; seeking = false;
+  const st = $("strip"); if (st) st.style.scrollSnapType = "";
+  go(Math.round(+$("seek").value), true);
+  if (swipe.later) { swipe.later = false; draw(); }
+}
+document.addEventListener("change", e => { if (e.target.id === "seek") seekEnd(); });
+document.addEventListener("pointerup", seekEnd);
 let busy = false;
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act],[data-open],[data-pub]"); if (!b) return;

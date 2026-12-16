@@ -35,7 +35,7 @@ function relay(ws) {
   const start = async (p, topic, text, pub) => { await startNew(p); if (pub) await p.click('[data-pub="1"]'); await p.fill("#tp", topic); await p.fill("#txt", text); await p.click('[data-act="send"]'); await p.waitForFunction(() => document.getElementById("chat").hidden); };
   const deckTopics = p => p.evaluate(() => { const S = window.__aiueo.S(); return window.__aiueo.pool().filter(s => s.pub).sort((a, b) => (b.bump || 0) - (a.bump || 0)).map(s => s.topic); });
   const cardTopic = p => p.evaluate(() => { const c = document.querySelector("#card div"); return c ? c.textContent : ""; });
-  async function goTopic(p, t) { await until(async () => { const max = +(await p.getAttribute("#seek", "max")); for (let v = 1; v <= max; v++) { await p.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }, v); if ((await cardTopic(p)).includes(t)) return true; } return false; }, 15000); }
+  async function goTopic(p, t) { await until(async () => { const min = +(await p.getAttribute("#seek", "min")), max = +(await p.getAttribute("#seek", "max")); for (let v = min; v <= max; v++) { await p.$eval("#seek", (el, v) => { el.value = v; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }, v); await sleep(60); if ((await cardTopic(p)).includes(t)) return true; } return false; }, 15000); }
   async function openTopic(p, t) { await goTopic(p, t); await p.click('[data-act="recv"]'); await p.waitForFunction(() => !document.getElementById("chat").hidden); await until(() => p.evaluate(() => !document.getElementById("txt").placeholder.includes("読み込"))); }
 
   const A = await device("A"), B = await device("B");
@@ -114,7 +114,10 @@ function relay(ws) {
     await goTopic(B, "新しい話"); const p0 = await B.textContent("#pos");
     const tp = await B.$eval("#strip", el => { const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
     await B.mouse.move(tp.x, tp.y); await B.mouse.wheel(260, 0); await sleep(700);   // 横に滑らせる（タッチの指と同じく、ふつうの横スクロール）
-    check("横に滑らせると、真ん中に来たお題に切り替わる（つまみの位置も追いつく）", (await B.textContent("#pos")) !== p0 && +(await B.$eval("#seek", el => el.value)) === +(await B.textContent("#pos")).split(" ")[0] || /新しく/.test(await B.textContent("#pos")), p0 + " → " + await B.textContent("#pos"));
+    check("横に滑らせると、真ん中に来たお題に切り替わる（つまみの位置も追いつく）", (await B.textContent("#pos")) !== p0 && await (async () => { const v = Math.round(+(await B.$eval("#seek", el => el.value))), ps = await B.textContent("#pos"); return /新しく/.test(ps) ? v === +(await B.getAttribute("#seek", "max")) : v + 1 === +ps.split(" ")[0]; })(), p0 + " → " + await B.textContent("#pos"));
+    await goTopic(B, "古い話");
+    const vals = await B.evaluate(async () => { const out = []; document.querySelector('[data-act="next"]').click(); for (let k = 0; k < 14; k++) { await new Promise(r => setTimeout(r, 25)); out.push(+document.getElementById("seek").value); } return out; });
+    check("お題が流れているあいだ、つまみも途中を通って連続して動く（カクカク飛ばない）", new Set(vals.map(v => v.toFixed(2))).size >= 4 && vals.some(v => Math.abs(v - Math.round(v)) > 0.05), vals.map(v => v.toFixed(2)).join(" "));
     const off = await B.$eval("#strip", el => { const c = document.getElementById("card"); return Math.abs(c.offsetLeft + c.offsetWidth / 2 - (el.scrollLeft + el.clientWidth / 2)); });
     check("止まると、いちばん近いお題が真ん中に寄る", off < 30, Math.round(off) + "px ずれ");
     check("滑らせたときは、話は開かない", await B.isHidden("#chat"));
