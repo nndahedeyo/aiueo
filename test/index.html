@@ -28,16 +28,17 @@ button{font:inherit;color:inherit}
 h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spacing:.08em}
 .list{display:flex;flex-direction:column;gap:8px}
 .row{background:var(--card);border:0;border-radius:18px;padding:12px 14px;cursor:pointer;text-align:left;display:flex;justify-content:space-between;gap:10px;align-items:center}
-.row .t{min-width:0}.row b{font-weight:500;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.row .m{font-size:12px;color:var(--sub)}
-.pbar{flex-shrink:0;width:56px;height:6px;border-radius:99px;background:var(--line);overflow:hidden}.pbar i{display:block;height:100%;min-width:4px;background:var(--down);border-radius:99px}
+.row b{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row .m{flex-shrink:0;font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 .fin{font-size:11px;border-radius:99px;padding:2px 9px;background:var(--ok);color:#fff;white-space:nowrap}
 .empty{color:var(--sub);font-size:13px;padding:4px}
 .wrap .topic{position:relative;margin:0 auto 4px;touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;transition:transform .25s ease,opacity .25s ease}
 .deckrow{display:flex;align-items:center}.deckrow #cardbox{flex:1;min-width:0}
 .seek{display:flex;align-items:center;gap:10px;margin:0 50px 16px}.seek input{flex:1;min-width:0;accent-color:var(--down);height:24px}.seek span{font-size:12px;color:var(--sub);min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
 .seek.one{visibility:hidden}
-.tate{text-align:center;margin:0 0 8px}.newt{border:1.5px solid var(--up);background:none;color:var(--up);border-radius:99px;padding:5px 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--maru)}
+.tate{display:flex;gap:8px;margin:0 0 10px}.tate input{flex:1;min-width:0;border:1.5px solid var(--line);border-radius:99px;background:var(--card);color:var(--ink);font:inherit;font-size:16px;padding:8px 16px;outline:none}
+.tate input:focus{border-color:var(--up)}.tate input::placeholder{color:var(--up);font-weight:500}
+.newt{flex-shrink:0;border:0;background:var(--up);color:#fff;border-radius:99px;padding:0 16px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--maru)}
 /* プレーヤーの操作欄：‹ つまみ › */
 .ctl{display:flex;align-items:center;gap:6px;margin:6px 0 2px}.ctl input{flex:1;min-width:0;accent-color:var(--down);height:28px;margin:0}
 .ctl.one input{visibility:hidden}
@@ -46,12 +47,12 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .meta{display:flex;justify-content:space-between;align-items:center;margin:0 8px 8px;min-height:24px}.meta span{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums}
 .kk{border:0;background:none;color:var(--sub);font-size:12px;padding:4px 2px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
 /* 止まったお題の中身：ゆっくり縦に流れる */
-.wrap .tile.open{height:min(48vh,360px);display:flex;flex-direction:column;overflow:hidden}   /* どのお題も同じ高さ */
+.wrap .tile.open{height:176px;display:flex;flex-direction:column;overflow:hidden}   /* どのお題も同じ、低めの高さ。その中で話の文字が流れる */
 .wrap .tile .tt{flex-shrink:0}.wrap .tile .go{flex-shrink:0}
 .wrap .tile .flow{font-family:var(--sans);font-size:14px;font-weight:400;line-height:1.55;word-break:normal}
-.flow{flex:1;min-height:0;overflow-y:auto;margin:10px -16px -14px;padding:6px 14px 26px;text-align:left;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent)}
+.flow{flex:1;min-height:0;overflow-y:auto;margin:6px -16px -10px;padding:4px 14px 18px;text-align:left;scrollbar-width:none;-webkit-mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(transparent,#000 12px,#000 calc(100% - 26px),transparent)}
 .flow::-webkit-scrollbar{display:none}
-.flow .msg .bb{font-size:14px;padding:6px 11px;font-family:var(--sans);font-weight:400;line-height:1.55}.flow .msg .who{font-family:var(--sans);font-weight:400}
+.flow .msg{margin-bottom:4px}.flow .msg .who{display:none}.flow .msg .bb{font-size:13px;padding:5px 10px;font-family:var(--sans);font-weight:400;line-height:1.55}.flow .msg .who{font-family:var(--sans);font-weight:400}
 .flow .note{text-align:center;font-size:12px;color:var(--sub);margin:4px 0 10px;font-family:var(--sans);font-weight:400}
 .newt:active{transform:scale(.96)}
 .deckrow .topic{flex:1;min-width:0;margin:0}
@@ -98,7 +99,8 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .strip::before,.strip::after{content:"";flex:0 0 calc(11% - 10px)}
 .wrap .tile{flex:0 0 78%;margin:0;scroll-snap-align:center;touch-action:auto;cursor:pointer;opacity:.5;transform:scale(.94);transition:opacity .2s ease,transform .2s ease}
 .wrap .tile.cur{opacity:1;transform:none}
-.wrap .tile{padding:16px 16px 14px}.wrap .tile .tt{font-size:22px}   /* お題は中央に大きく */
+.wrap .tile{padding:12px 16px 10px}.wrap .tile .tt{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}   /* お題は中央に大きく（1行） */
+.wrap .tile .go{margin-top:2px}
 .topic.open{cursor:pointer}.topic .go{display:block;margin-top:6px;font-size:12px;color:var(--down);font-weight:500}
 .topic.new div{color:var(--up)}.topic.new .go{color:var(--sub)}
 .kakusu{position:absolute;top:8px;right:10px;border:0;background:var(--bg);color:var(--sub);border-radius:99px;padding:2px 9px;font-size:11px;cursor:pointer}
@@ -593,7 +595,7 @@ function home() {   // はじめに枠を作り、あとは変わったところ
   if (!$("cardbox")) $("home").innerHTML = `
     <div class="top"><h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1><button class="how" data-act="info"><span class="net ${net.up ? "on" : ""}"></span>しくみ</button></div>
     <p class="lead"><span class="tb">テスト版</span>届いたお題を押して続きを書き、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
-    <p class="tate"><button class="newt" data-act="start" aria-label="お題を立てる（新しい話を始める）">＋ お題</button></p>
+    <form class="tate" id="tate" autocomplete="off"><input id="newtp" maxlength="${TMAX}" placeholder="＋ お題をタテル" aria-label="お題（${TMAX}字まで）"><button class="newt" data-act="start">タテル</button></form>
     <div class="deckrow"><div id="cardbox"></div></div>
     <div class="ctl" id="seekrow"><button class="cb" data-act="prev" aria-label="戻す">‹</button><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><button class="cb" data-act="next" aria-label="飛ばす">›</button></div>
     <div class="meta" id="meta"><span id="pos"></span><button class="kk" data-act="hide" aria-label="いま真ん中のお題をカクす（自分の画面から外す）">カクス</button></div>
@@ -603,7 +605,7 @@ function home() {   // はじめに枠を作り、あとは変わったところ
   document.querySelector(".how .net").className = "net" + (net.up ? " on" : "");
   $("seekrow").className = "ctl" + (n > 1 ? "" : " one");
   $("meta").hidden = !n;
-  const lh = `${mine.map(s => `<button class="row" data-open="${s.id}"><span class="t"><b>${esc(s.topic)}</b><span class="m">${s.pub ? "公開・" : ""}${state(s)}</span></span>${done(s) ? `<span class="fin">完成</span>` : pbar(s)}</button>`).join("") || `<p class="empty">まだありません。</p>`}`;
+  const lh = `${mine.map(s => `<button class="row" data-open="${s.id}" aria-label="${esc(s.topic)}・${s.pub ? "公開" : "非公開"}・${esc(state(s))}"><b>${esc(s.topic)}</b>${done(s) ? `<span class="fin">完成</span>` : `<span class="m">${s.pub ? "公開" : "非公開"}・${cnt(s)}/${LEN}</span>`}</button>`).join("") || `<p class="empty">まだありません。</p>`}`;   // お題と、必要なことだけ
   if (home.lh !== lh) { home.lh = lh; $("list").innerHTML = lh; }
   const sh = `<p class="seed">テスト版だけ：<button class="how" data-act="seed" ${seeded ? "disabled" : ""}>${seeded ? "試しの話を入れました" : "試しの話を入れる"}</button><br>知らないだれか役が書いた公開の話が8つ入ります（テスト版のほかの人にも届きます）。</p>`;
   if (home.sh !== sh) { home.sh = sh; $("seedbox").innerHTML = sh; }
@@ -781,7 +783,7 @@ function info() {
       <p>公開のお題は、動きがあった順に並びます。全員に同じ並びです。</p>
       <p><b>モグル</b>：公開の話を書くとき、入力欄の左の「モグル」を押してから書くと、お題の並びを上げずに書けます。</p>
       <p><b>カクス</b>：お題の下の「カクス」で、いま真ん中にある話を自分の画面から外せます。ほかの人の画面は変わりません。</p>
-      <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、そのお題の中で話の行がゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題」から始めます。長い話は、開いたときに分けて読み込みます。</p>
+      <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、そのお題の中で話の行がゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題をタテル」にお題を書いて「タテル」を押して始めます。長い話は、開いたときに分けて読み込みます。</p>
       ${S.hide.length ? `<p>カクした話：${S.hide.length}件　<button class="how" data-act="unhide">すべて戻す</button></p>` : ""}
       <h3>気をつけること</h3>
       <ul class="cau">
@@ -824,13 +826,19 @@ function seekEnd() {
 document.addEventListener("change", e => { if (e.target.id === "seek") seekEnd(); });
 document.addEventListener("pointerup", seekEnd);
 let busy = false;
+document.addEventListener("submit", e => { if (e.target.id === "tate") { e.preventDefault(); document.querySelector('#tate [data-act="start"]').click(); } });   // 改行でもタテル
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act],[data-open],[data-pub]"); if (!b) return;
   if (b.dataset.open) { const s = S.st[b.dataset.open]; return s && chat(s, "read"); }
   if (b.dataset.pub) { pickPub = b.dataset.pub === "1"; document.querySelectorAll(".pick [data-pub]").forEach(x => x.setAttribute("aria-checked", String(x === b))); return; }
   const a = b.dataset.act;
   if (a === "recv") return recv();
-  if (a === "start") { pickPub = false; return chat(null, "new"); }   // 新しく始めるたびに、はじめは非公開
+  if (a === "start") {   // タテル：トップで書いたお題を持って、最初のひとことを書く画面へ（はじめは非公開）
+    e.preventDefault(); const tp = clean(($("newtp") || {}).value, TMAX);
+    pickPub = false; chat(null, "new");
+    if (tp) { $("tp").value = tp; $("newtp").value = ""; $("txt").focus(); }
+    return;
+  }
   if (a === "close") return closeChat();
   if (a === "info") return info();
   if (a === "next") return flip(1);

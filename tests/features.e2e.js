@@ -129,7 +129,11 @@ function relay(ws) {
     if (nb != null) { await B.click(`[data-i="${nb}"]`); await sleep(600); }
     check("隣のお題を押すと、そのお題が真ん中に来る（開きはしない）", nb != null && await B.isHidden("#chat") && await B.evaluate(i => document.getElementById("card") === document.querySelector("#strip").children[+i], nb));
     if (process.env.P) {   // プレーヤーの形（いまはテスト版だけ）
-    check("お題の上に「＋ お題」がいつも出ている（並びの最後には置かない）", await B.isVisible('.newt[data-act="start"]') && /＋ お題/.test(await B.textContent(".newt")) && await B.evaluate(() => document.querySelector(".newt").getBoundingClientRect().bottom <= document.getElementById("strip").getBoundingClientRect().top + 1) && !/新しく始める/.test(await B.textContent("#strip")));
+    check("お題の上に「＋ お題をタテル」の入力欄がいつも出ている（並びの最後には置かない）", await B.isVisible("#newtp") && (await B.getAttribute("#newtp", "placeholder")) === "＋ お題をタテル" && await B.evaluate(() => document.getElementById("tate").getBoundingClientRect().bottom <= document.getElementById("strip").getBoundingClientRect().top + 1) && !/新しく始める/.test(await B.textContent("#strip")));
+    await B.fill("#newtp", "トップで書いたお題"); await B.press("#newtp", "Enter");
+    check("トップでお題を書いて改行すると、お題が入った状態で最初のひとことを書く画面になる", await until(() => B.isVisible("#tp")) && (await B.inputValue("#tp")) === "トップで書いたお題" && await B.evaluate(() => document.activeElement && document.activeElement.id === "txt") && (await B.inputValue("#newtp").catch(() => "")) === "");
+    await B.click('[data-act="close"]');
+    check("関わった話は、お題と「公開・数／1000」か「完成」だけ（進み具合の棒や長い説明はない）", await B.evaluate(() => [...document.querySelectorAll(".list .row")].every(r => r.querySelectorAll(".pbar").length === 0 && /^.+(公開|非公開)・\d+\/\d+$|完成$/.test(r.textContent) && !/待っています|書いています/.test(r.textContent))), await B.textContent(".list"));
     check("カクスはお題ごとではなく、操作欄の下に1つだけ", (await B.$$('[data-act="hide"]')).length === 1 && (await B.$$('#strip [data-act="hide"]')).length === 0);
     check("戻す・飛ばすは、つまみの両端にある", await B.evaluate(() => { const r = s => document.querySelector(s).getBoundingClientRect(); const sk = r("#seek"), p = r('[data-act="prev"]'), n = r('[data-act="next"]'); return p.right <= sk.left + 2 && n.left >= sk.right - 2 && Math.abs(p.top + p.height / 2 - (sk.top + sk.height / 2)) < 6; }));
     await goTopic(B, "古い話"); await sleep(500);

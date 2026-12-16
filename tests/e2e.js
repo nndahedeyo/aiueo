@@ -71,7 +71,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("新しく始めるとき、はじめは非公開が選ばれている", await A.getAttribute('[data-pub="0"]', "aria-checked") === "true" && await A.getAttribute('[data-pub="1"]', "aria-checked") === "false"); await A.fill("#tp", "テストの話"); await A.fill("#txt", "はじめのひとこと"); await A.click('[data-act="send"]');
   check("A：書いたら関わった話に出る（1/10）", await until(async () => /テストの話/.test(await A.textContent(".list")) && /1\/10/.test(await A.textContent(".list"))));
   check("B：手渡されて、受けるの束にお題が出る", await until(async () => /テストの話/.test(await deckTopic(B)) && /1\/10/.test(await deckTopic(B)) && await canRecv(B)));
-  check("A：次の人が書いていると表示される", await until(async () => /次の人が書いています/.test(await A.textContent(".list"))));
+  check("A：次の人が書いていると表示される", await until(async () => /次の人が書いています/.test(await A.innerHTML(".list"))));
   const kl = () => store.filter(e => e.kind === 4140);
   check("中継に残る記録は、中身が閉じてある（本文もお題も読めない）", kl().length > 0 && kl().every(e => /^1:/.test(e.content) && !/はじめ|テスト/.test(JSON.stringify(e))));
   check("中継に残る記録の目印は、話の番号だけ（アプリ名や手渡し先は残らない）", kl().every(e => e.tags.length === 1 && e.tags[0][0] === "s"));
