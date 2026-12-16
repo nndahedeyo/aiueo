@@ -4,6 +4,7 @@ const {chromium} = require("playwright");
 const ROOT = path.resolve(__dirname, "..");
 let bad = 0; const check = (l, c, extra) => { if (!c) bad++; console.log((c ? "OK  " : "NG  ") + l + (extra ? "（" + extra + "）" : "")); };
 const PUBT = process.env.P ? "aiueo-test-pub" : "aiueo-pub";
+const NEW = true;   // 本番もテスト版と同じ画面になった（前の形の試験は残してある）
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function startNew(p) { await p.evaluate(() => window.__aiueo.toNew && window.__aiueo.toNew()); await p.click('[data-act="start"]'); }   // テスト版は「新しく始める」がお題の並びのいちばん最後
 async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
@@ -58,7 +59,7 @@ function relay(ws) {
   await A.fill("#txt", "ふつうに書いた"); await A.click('[data-act="send"]'); await A.waitForFunction(() => document.getElementById("chat").hidden);
   check("ふつうに書くと、古い話が上がる（いちばん先になる）", await until(async () => (await deckTopics(C))[0] === "古い話", 15000), JSON.stringify(await deckTopics(C)));
   check("非公開の話には、モグラのボタンは出ない（並びがないため）", await (async () => { await startNew(B); const v = await B.isVisible('[data-act="mole"]'); await B.click('[data-act="close"]'); return !v; })());
-  if (process.env.P) {   // 最初のひとことにも「もぐる」（公開のときだけ）
+  if (NEW) {   // 最初のひとことにも「もぐる」（公開のときだけ）
     await startNew(B);
     const v0 = await B.isVisible('[data-act="mole"]');
     await B.click('[data-pub="1"]'); const v1 = await B.isVisible('[data-act="mole"]');
@@ -111,8 +112,8 @@ function relay(ws) {
     await forge("\u202eくまにせ\u202chttps://example.com/x");
     check("向きを入れ替える制御文字は取り除かれ、リンクは押せない文字として出る", await last() === "くまにせhttps://example.com/x" && await (async () => { await A.click(".list .row"); const ok = (await A.$$("#track a")).length === 0 && /example\.com/.test(await A.textContent("#track")); await A.click('[data-act="close"]'); return ok; })());
     await openTopic(B, "古い話");
-    if (process.env.P) check("話の画面の書き込みに、時刻が出る（ふつうのチャットと同じ）", await B.$$eval("#track .msg", ms => ms.length > 0 && ms.every(m => /^\d{1,2}:\d\d$/.test((m.querySelector(".tm") || {}).textContent || ""))));
-    if (process.env.P) check("最初の書き込みの前に日付が出る", await B.evaluate(() => { const d = document.querySelector("#track .day"); return !!d && /\d+月\d+日（.）/.test(d.textContent) && d.nextElementSibling.classList.contains("msg"); }));
+    if (NEW) check("話の画面の書き込みに、時刻が出る（ふつうのチャットと同じ）", await B.$$eval("#track .msg", ms => ms.length > 0 && ms.every(m => /^\d{1,2}:\d\d$/.test((m.querySelector(".tm") || {}).textContent || ""))));
+    if (NEW) check("最初の書き込みの前に日付が出る", await B.evaluate(() => { const d = document.querySelector("#track .day"); return !!d && /\d+月\d+日（.）/.test(d.textContent) && d.nextElementSibling.classList.contains("msg"); }));
     const sides = await B.$$eval("#track .msg", ms => ms.map(m => (m.classList.contains("r") ? "r" : "l") + (m.classList.contains("mine") ? "*" : "")));
     check("話の画面は、1行ごとに左右が入れ替わる", sides.every((x, i) => x[0] === (i % 2 ? "r" : "l")), sides.join(" "));
     check("自分の行は「あなた」と色で見分けられる", await B.$$eval("#track .msg.mine .who", w => w.length > 0 && w.every(x => x.textContent === "あなた")));
@@ -141,7 +142,7 @@ function relay(ws) {
     const nb = await B.evaluate(() => { const c = document.getElementById("card"), n = c.previousElementSibling && c.previousElementSibling.dataset.i ? c.previousElementSibling : c.nextElementSibling; return n ? n.dataset.i : null; });
     if (nb != null) { await B.click(`[data-i="${nb}"]`); await sleep(600); }
     check("隣のお題を押すと、そのお題が真ん中に来る（開きはしない）", nb != null && await B.isHidden("#chat") && await B.evaluate(i => document.getElementById("card") === document.querySelector("#strip").children[+i], nb));
-    if (process.env.P) {   // プレーヤーの形（いまはテスト版だけ）
+    if (NEW) {   // プレーヤーの形（いまはテスト版だけ）
     check("お題の上に「＋ お題」の入力欄がいつも出ていて、「たてる」がその中にある（並びの最後には置かない）", await B.isVisible("#newtp") && /^＋ お題/.test(await B.getAttribute("#newtp", "placeholder")) && await B.evaluate(() => { const f = document.getElementById("tate").getBoundingClientRect(), b = document.querySelector("#tate .newt").getBoundingClientRect(); return b.left >= f.left && b.right <= f.right && b.top >= f.top && b.bottom <= f.bottom; }) && await B.evaluate(() => document.getElementById("tate").getBoundingClientRect().bottom <= document.getElementById("strip").getBoundingClientRect().top + 1) && !/新しく始める/.test(await B.textContent("#strip")));
     await B.fill("#newtp", "トップで書いたお題"); await B.press("#newtp", "Enter");
     check("トップでお題を書いて改行すると、お題が入った状態で最初のひとことを書く画面になる", await until(() => B.isVisible("#tp")) && (await B.inputValue("#tp")) === "トップで書いたお題" && await B.evaluate(() => document.activeElement && document.activeElement.id === "txt") && (await B.inputValue("#newtp").catch(() => "")) === "");
@@ -187,7 +188,7 @@ function relay(ws) {
   const D = await device("D");
   await until(async () => (await deckTopics(D)).length >= 2);
   await goTopic(D, "新しい話");
-  if (process.env.P) {   // テスト版：✕ かくす はお題の一番下。押すとぼかし、場所はそのまま。もう一度押すと見える
+  if (NEW) {   // テスト版：✕ かくす はお題の一番下。押すとぼかし、場所はそのまま。もう一度押すと見える
     check("真ん中のお題の一番下の右側に「✕ かくす」が重ねてある（お題ごとに並べない）", await D.isVisible('#card .kk2[data-act="hide"]') && (await D.$$('[data-act="hide"]')).length === 1 && /✕ かくす/.test(await D.textContent("#card .kk2")) && await D.evaluate(() => { const c = document.getElementById("card").getBoundingClientRect(), k = document.querySelector("#card .kk2").getBoundingClientRect(); return k.bottom <= c.bottom && c.bottom - k.bottom < 16 && c.right - k.right < 20 && k.left > c.left + c.width / 2; }));
     const n0 = (await deckTopics(D)).length;
     await D.click('[data-act="hide"]');
@@ -224,7 +225,7 @@ function relay(ws) {
   await goTopic(holderP, "非公開の話");
   await holderP.click('[data-act="hide"]');
   check("受けていた非公開の話をかくすと、返して、ほかの人へすぐ回る", await until(async () => { for (const p of [A, B, C, D]) if (p !== holderP && await p.evaluate(() => window.__aiueo.pool().some(s => s.topic === "非公開の話"))) return true; return false; }, 20000));
-  if (!process.env.P) check("返した人には、もう回ってこない", await holderP.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "非公開の話")));
+  if (!NEW) check("返した人には、もう回ってこない", await holderP.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "非公開の話")));
 
   // 見た目
   fs.mkdirSync(path.join(ROOT, "tests", "shots"), {recursive: true});

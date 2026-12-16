@@ -93,8 +93,8 @@ function relay(ws) {
 
   // 開いて、分けて読み込む
   const t1 = Date.now();
-  await p.click('[data-act="recv"]');
-  const loaded = await until(() => p.evaluate(() => document.querySelectorAll(".msg").length === 999 && !document.querySelector("#txt").placeholder.includes("読み込")), 90000);
+  await p.click('#card[data-act="recv"], button[data-act="recv"]');
+  const loaded = await until(() => p.evaluate(() => document.querySelectorAll("#track .msg").length === 999 && !document.querySelector("#txt").placeholder.includes("読み込")), 90000);
   const secs = ((Date.now() - t1) / 1000).toFixed(1);
   check("999行を分けて読み込み、全部出る", loaded, secs + "秒・読み込みの依頼 " + bReqs + "回");
   check("読み込みは何回かに分けて頼んでいる（一度に全部ではない）", bReqs >= 4, bReqs + "回");
@@ -113,8 +113,8 @@ function relay(ws) {
   await p.reload(); await p.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
   check("開き直しても完成した話が残る", await until(async () => /完成/.test(await p.textContent(".list"))));
   await p.click(".list .row");
-  check("開くと1000の吹き出しと「1000回つながって、できあがりました」", await until(() => p.evaluate(() => document.querySelectorAll(".msg").length === 1000 && /1000回つながって/.test(document.getElementById("track").textContent)), 10000));
-  check("自分の行（1000行目）は右側に出る", await p.evaluate(() => { const m = [...document.querySelectorAll(".msg")]; return m[999].classList.contains("mine") && m[999].textContent.includes("1000行目"); }));
+  check("開くと1000の吹き出しと「1000回つながって、できあがりました」", await until(() => p.evaluate(() => document.querySelectorAll("#track .msg").length === 1000 && /1000回つながって/.test(document.getElementById("track").textContent)), 10000));
+  check("自分の行（1000行目）は右側に出る", await p.evaluate(() => { const m = [...document.querySelectorAll("#track .msg")]; return m[999].classList.contains("mine") && m[999].textContent.includes("1000行目"); }));
   await p.$eval("#body", el => { el.scrollTop = 0; el.dispatchEvent(new Event("scroll")); });
   check("上へ戻ると「↓」ボタンが出て、押すといちばん下へ戻る", await until(() => p.isVisible("#jump"), 2000) && (await p.click("#jump"), await until(() => p.isHidden("#jump"), 2000)));
   // スマホくらいの遅さ（計算を4倍遅く）で、新しい端末が長い話を読み込む時間

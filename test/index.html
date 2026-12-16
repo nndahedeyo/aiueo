@@ -207,6 +207,7 @@ const S = {k: null, st: {}, out: [], hide: {}, seen: 0};   // hide：{話の番�
 let db = null;
 // 同じ文かどうか：この日時より後の行は、全角半角・空白・記号・伸ばし棒の違いをならして比べる（記号だけの行は記号も比べる）。
 // それより前の行は、前の決まり（空白だけ除く）のまま。決まりを変えても、前からある話のつながりが変わらないように
+const NOTICE = 1797432339000;   // はじめの注意を新しくした日（18歳未満・決まりで見えなくなる・連絡先）。これより前に読んだ人にも、もう一度出す
 const DUP2 = 1797382970;
 const dupKey = (t, at) => { const a = String(t).replace(/\s+/g, ""); if (at < DUP2) return a; const b = a.normalize("NFKC").replace(STRIP, "").replace(/[\p{P}\p{S}ー〜～]+/gu, "").toLowerCase(); return b || a.normalize("NFKC"); };
 function norm(x, id) {                             // しまった形 → 使う形
@@ -245,7 +246,7 @@ function mergeStrand(k, x) {
 }
 function mergeMeta(m) {
   if (!m) return false; let ch = false;
-  if (m.seen && !S.seen) { S.seen = m.seen; ch = true; }
+  if (m.seen > (S.seen || 0)) { S.seen = m.seen; ch = true; }
   for (const e of m.out || []) if (e && !delivered.has(e.id) && !S.out.some(z => z.id === e.id)) { S.out.push(e); ch = true; }
   const hm = Array.isArray(m.hide) ? Object.fromEntries(m.hide.filter(h => typeof h === "string").map(h => [h, [1, 0]])) : (m.hide || {});   // 前の形（並び）も読む
   for (const k in hm) { const v = hm[k]; if (Array.isArray(v) && (!S.hide[k] || v[1] > S.hide[k][1])) { S.hide[k] = [v[0] ? 1 : 0, +v[1] || 0]; ch = true; } }   // 話ごとに、新しいほうに合わせる
@@ -581,7 +582,7 @@ async function hand(sid, to) {
 async function ping() { pub(await Sig.signEvent({kind: KP, tags: [["t", "aiueo-test"]]}, Sig.newKey())); }
 // 開いているあいだだけ「開いています」を知らせる（受け取れる人として選ばれる）
 let beatAt = 0;
-async function beat(force) { if (!S.seen || document.visibilityState !== "visible" || (!force && Date.now() - beatAt < 5000)) return; beatAt = Date.now(); pub(await Sig.signEvent({kind: KH, tags: [["t", "aiueo-test"]]}, HERE)); }
+async function beat(force) { if (!(S.seen >= NOTICE) || document.visibilityState !== "visible" || (!force && Date.now() - beatAt < 5000)) return; beatAt = Date.now(); pub(await Sig.signEvent({kind: KH, tags: [["t", "aiueo-test"]]}, HERE)); }
 
 // ---------- 書く ----------
 async function writeLine(sid, text, mole) {
@@ -998,7 +999,7 @@ document.addEventListener("click", async e => {
 // ---------- はじまり ----------
 (async () => {
   await boot();
-  if (!S.seen) $("first").hidden = false;   // はじめて開いた人には、だれにでも注意を出す
+  if (!(S.seen >= NOTICE)) $("first").hidden = false;   // はじめて開いた人と、注意が新しくなってから読んでいない人に出す
   for (const sid of Object.keys(S.st)) await prep(sid);
   home();
   sub("here", {kinds: [KH, KP], "#t": ["aiueo-test"], since: now() - 5});

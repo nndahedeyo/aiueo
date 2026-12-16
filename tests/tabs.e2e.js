@@ -57,10 +57,12 @@ function relay(ws) {
     await c3.addInitScript(() => { window.AIUEO_TEST = {turn: 8, pturn: 6, ack: 3, fresh: 20, beat: 2, yield: 2, tick: 700, len: 10}; });
     const v = await c3.newPage(); v.on("pageerror", e => errs.push("prev: " + e.message));
     await v.goto(U + "prev.html"); await v.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
+    if (await v.isVisible("#first")) await v.click('[data-act="first"]');
     await v.click('[data-act="start"]'); await v.fill("#tp", "ひとつ前の版の話"); await v.fill("#txt", "前の版で書いた"); await v.click('[data-act="send"]'); await sleep(1500);
-    await v.evaluate(() => window.__aiueo.saveNow());
+    await v.evaluate(() => { const S = window.__aiueo.S(); S.seen = 1700000000000; S.hide = ["ab".repeat(16)]; window.__aiueo.saveNow(); });   // 注意を新しくする前に読んだことにする
     await v.goto(U); await v.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
-    check("ひとつ前の版から開くと、はじめての注意が1回出る", await v.isVisible("#first"));
+    check("ひとつ前の版から開くと、新しくなった注意が1回出る", await v.isVisible("#first"));
+    check("前の版でカクした話の印も、新しい形で引き継ぐ", await v.evaluate(() => { const h = window.__aiueo.S().hide["ab".repeat(16)]; return Array.isArray(h) && h[0] === 1; }));
     await v.click('[data-act="first"]');
     check("ひとつ前の版で書いた話が、そのまま自分の話として一覧に出る", await until(async () => /ひとつ前の版の話/.test(await list(v)), 5000) && await v.evaluate(() => !window.__aiueo.pool().some(s => s.topic === "ひとつ前の版の話")));
     await v.click(".list .row");
