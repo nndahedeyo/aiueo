@@ -100,6 +100,9 @@ function relay(ws) {
     await forge("\u202eくまにせ\u202chttps://example.com/x");
     check("向きを入れ替える制御文字は取り除かれ、リンクは押せない文字として出る", await last() === "くまにせhttps://example.com/x" && await (async () => { await A.click(".list .row"); const ok = (await A.$$("#track a")).length === 0 && /example\.com/.test(await A.textContent("#track")); await A.click('[data-act="close"]'); return ok; })());
     await openTopic(B, "古い話");
+    const sides = await B.$$eval("#track .msg", ms => ms.map(m => (m.classList.contains("r") ? "r" : "l") + (m.classList.contains("mine") ? "*" : "")));
+    check("話の画面は、1行ごとに左右が入れ替わる", sides.every((x, i) => x[0] === (i % 2 ? "r" : "l")), sides.join(" "));
+    check("自分の行は「あなた」と色で見分けられる", await B.$$eval("#track .msg.mine .who", w => w.length > 0 && w.every(x => x.textContent === "あなた")));
     await B.click('[data-act="mole"]');
     check("モグルは文字のボタンで、押すと「モグル中」になる", (await B.textContent('[data-act="mole"]')) === "モグル中" && await B.getAttribute('[data-act="mole"]', "aria-pressed") === "true");
     await B.click('[data-act="mole"]'); await B.click('[data-act="close"]');
@@ -111,7 +114,8 @@ function relay(ws) {
     check("お題を押すと、その話がそのまま開く", await until(() => B.evaluate(() => !document.getElementById("chat").hidden && /古い話/.test(document.getElementById("track").textContent))));
     await B.click('[data-act="close"]');
     await goTopic(B, "古い話");
-    await goTopic(B, "新しい話"); const p0 = await B.textContent("#pos");
+    await B.$eval("#seek", el => { el.value = 0; el.dispatchEvent(new Event("input", {bubbles: true})); el.dispatchEvent(new Event("change", {bubbles: true})); }); await sleep(600);   // いちばん左から
+    const p0 = await B.textContent("#pos");
     const tp = await B.$eval("#strip", el => { const r = el.getBoundingClientRect(); return {x: r.x + r.width / 2, y: r.y + r.height / 2}; });
     await B.mouse.move(tp.x, tp.y); await B.mouse.wheel(260, 0); await sleep(700);   // 横に滑らせる（タッチの指と同じく、ふつうの横スクロール）
     check("横に滑らせると、真ん中に来たお題に切り替わる（つまみの位置も追いつく）", (await B.textContent("#pos")) !== p0 && await (async () => { const v = Math.round(+(await B.$eval("#seek", el => el.value))), ps = await B.textContent("#pos"); return /新しく/.test(ps) ? v === +(await B.getAttribute("#seek", "max")) : v + 1 === +ps.split(" ")[0]; })(), p0 + " → " + await B.textContent("#pos"));
@@ -124,9 +128,8 @@ function relay(ws) {
     const nb = await B.evaluate(() => { const c = document.getElementById("card"), n = c.previousElementSibling && c.previousElementSibling.dataset.i ? c.previousElementSibling : c.nextElementSibling; return n ? n.dataset.i : null; });
     if (nb != null) { await B.click(`[data-i="${nb}"]`); await sleep(600); }
     check("隣のお題を押すと、そのお題が真ん中に来る（開きはしない）", nb != null && await B.isHidden("#chat") && await B.evaluate(i => document.getElementById("card") === document.querySelector("#strip").children[+i], nb));
-    await B.evaluate(() => window.__aiueo.toNew());
-    check("並びのいちばん最後に「＋ 新しく始める」があり、→は押せない", /新しく始める/.test(await B.textContent("#card")) && await B.isDisabled('[data-act="next"]') && /新しく/.test(await B.textContent("#pos")));
-    await B.click("#card");
+    check("並びの下に「＋ お題を立てる」がいつも出ている（並びの最後には置かない）", await B.isVisible('.newt[data-act="start"]') && !/新しく始める/.test(await B.textContent("#strip")));
+    await B.click('.newt[data-act="start"]');
     check("押すと新しく始める画面になる（はじめは非公開）", await until(() => B.isVisible("#tp")) && await B.getAttribute('[data-pub="0"]', "aria-checked") === "true");
     await B.click('[data-act="close"]');
     await goTopic(B, "古い話"); await B.keyboard.press("Enter");
