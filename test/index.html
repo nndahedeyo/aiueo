@@ -41,10 +41,10 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .seek{display:flex;align-items:center;gap:10px;margin:0 50px 16px}.seek input{flex:1;min-width:0;accent-color:var(--down);height:24px}.seek span{font-size:12px;color:var(--sub);min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
 .seek.one{visibility:hidden}
 .tate{display:flex;align-items:center;margin:0 0 10px;border:1.5px solid var(--line);border-radius:99px;background:var(--card);padding:4px 4px 4px 0}   /* 入力欄の中の右端に「たてる」 */
-.tate:focus-within{border-color:var(--up)}
+.tate:focus-within{border-color:var(--down)}
 .tate input{flex:1;min-width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;padding:6px 8px 6px 16px;outline:none}
-.tate input::placeholder{color:var(--up);font-weight:500}
-.newt{flex-shrink:0;border:0;background:var(--up);color:#fff;border-radius:99px;height:34px;padding:0 15px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--maru)}
+.tate input::placeholder{color:var(--down);font-weight:500}
+.newt{flex-shrink:0;border:0;background:var(--down);color:#fff;border-radius:99px;height:34px;padding:0 15px;font-size:14px;font-weight:700;cursor:pointer;font-family:var(--maru)}
 /* プレーヤーの操作欄：‹ つまみ › */
 .ctl{display:flex;align-items:center;gap:6px;margin:6px 0 2px}.ctl input{flex:1;min-width:0;accent-color:var(--down);height:28px;margin:0}
 .ctl.one input{visibility:hidden}
@@ -56,8 +56,9 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .wrap .tile.open{height:176px;display:flex;flex-direction:column;overflow:hidden}   /* どのお題も同じ、低めの高さ。その中で話の文字が流れる */
 .wrap .tile .hd{flex-shrink:0}.wrap .tile .hd small,.wrap .tile .hd .go{font-family:var(--sans);font-weight:400}.wrap .tile .hd .go{font-weight:500}
 /* ✕ かくす：真ん中のお題の一番下にいつも重ねる。かくし中は中身をぼかし、場所はそのまま */
-.kk2{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:2;border:0;border-radius:99px;background:var(--bg);color:var(--sub);font-size:11.5px;padding:4px 12px;cursor:pointer;white-space:nowrap;box-shadow:0 0 0 1px var(--line)}
-.kk2[aria-pressed="true"]{background:var(--ink);color:var(--bg);box-shadow:none}
+.kk2{position:absolute;right:10px;bottom:8px;z-index:2;border:0;border-radius:99px;background:var(--up);color:#fff;font-size:11.5px;font-weight:700;padding:4px 12px;cursor:pointer;white-space:nowrap;font-family:var(--maru)}   /* 下の右側。たてる（緑）と対になる赤茶 */
+.kk2[aria-pressed="true"]{background:var(--upD)}
+.kk2:active{transform:scale(.95)}
 .wrap .tile.hid .hd,.wrap .tile.hid .flow{filter:blur(7px);opacity:.6;user-select:none;pointer-events:none}
 .wrap .tile.hid{cursor:default}
 .wrap .tile .flow{font-family:var(--sans);font-size:14px;font-weight:400;line-height:1.55;word-break:normal}
@@ -556,10 +557,10 @@ async function writeLine(sid, text, mole) {
   if (!s.cl || n + 1 > s.cl.n) { s.cl = {n: n + 1, pk: r.pk, at: ev.created_at}; s.clAt = Date.now(); }
   dirty.add(sid); settle(); saveNow(); pub(ev); delete trying[sid]; setTimeout(handTick, 300);
 }
-async function startStrand(topic, text, pub) {
+async function startStrand(topic, text, pub, mole) {
   const K = crypto.getRandomValues(new Uint8Array(32)), me = Sig.newKey(), cpk = Sig.hex(Sig.pubkey(Sig.unhex(me))), sid = await sidOf(K, cpk);
   S.st[sid] = {id: sid, pub: !!pub, K: Sig.hex(K), me, cpk, topic, lines: [], c: [], marks: [], at: now()}; await prep(sid); subStrands();
-  await writeLine(sid, text);
+  await writeLine(sid, text, mole);   // もぐってたてると、お題は並びの先頭に出ない
 }
 
 // ---------- テスト版だけ：試しの話 ----------
@@ -768,7 +769,7 @@ function chat(s, m) {
       <div class="pick" role="radiogroup"><button role="radio" data-pub="0" aria-checked="${!pickPub}">非公開<small>関わった人だけが読める。届くのに時間がかかることがある</small></button><button role="radio" data-pub="1" aria-checked="${pickPub}">公開<small>だれでも読めて、開いている人がすぐ続けられる</small></button></div>` : ""}
     </div></div>
     <button class="jump" id="jump" data-act="jump" aria-label="いちばん新しいところへ" hidden>↓</button>
-    ${write ? `<div class="cnt" id="cnt">0/${MAX}</div><div class="in">${m === "recv" && s && s.pub ? `<button class="mole" data-act="mole" aria-pressed="false" title="押してから書くと、お題の並びを上げません">もぐる</button>` : ""}<textarea id="txt" rows="1" maxlength="${MAX}" placeholder="${m === "new" ? "最初のひとことを書く" : "続きを書いて、次の人へ"}"></textarea><button class="send" data-act="send" disabled aria-label="送る">↑</button></div>` : ""}`;
+    ${write ? `<div class="cnt" id="cnt">0/${MAX}</div><div class="in">${(m === "recv" && s && s.pub) || m === "new" ? `<button class="mole"${m === "new" && !pickPub ? " hidden" : ""} data-act="mole" aria-pressed="false" title="押してから書くと、お題の並びを上げません">もぐる</button>` : ""}<textarea id="txt" rows="1" maxlength="${MAX}" placeholder="${m === "new" ? "最初のひとことを書く" : "続きを書いて、次の人へ"}"></textarea><button class="send" data-act="send" disabled aria-label="送る">↑</button></div>` : ""}`;
   $("chat").hidden = false;
   const t = $("txt"), b = $("body");
   if (t) t.addEventListener("input", () => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight, 120) + "px"; $("cnt").textContent = t.value.length + "/" + MAX; updSend(); });
@@ -813,7 +814,7 @@ function info() {
       <p>1つの話は${LEN}回まで、1回は${MAX}字まで、お題は${TMAX}字までです。同じ人が続けて書くことはできません。直前の20行と同じ文は、続きとしてつながりません（どの端末でも表示されません）。</p>
       <h3>お題の並びと送り方</h3>
       <p>公開のお題は、動きがあった順に並びます。全員に同じ並びです。</p>
-      <p><b>もぐる</b>：公開の話を書くとき、入力欄の左の「もぐる」を押してから書くと、お題の並びを上げずに書けます。</p>
+      <p><b>もぐる</b>：公開の話を書くとき、入力欄の左の「もぐる」を押してから書くと、お題の並びを上げずに書けます。公開でお題をたてるときに押すと、お題は並びの先頭に出ず、そっと置かれます。</p>
       <p><b>✕ かくす</b>：お題の一番下の「✕ かくす」を押すと、そのお題と中身がぼけて見えなくなります（場所はそのまま）。もう一度押すと見えます。自分の画面だけで、ほかの人の画面は変わりません。</p>
       <p>届いているお題は、左右に滑らせて選べます。←→・お題の下のつまみでも送れます。お題が止まると、そのお題の中で話の行がゆっくり流れます（画面の動きを減らす設定の端末では流れません）。お題を押すと開いて続きを書けます。新しい話は、お題の上の「＋ お題」の欄にお題を書いて、欄の中の「たてる」を押して始めます。長い話は、開いたときに分けて読み込みます。</p>
       <h3>気をつけること</h3>
@@ -868,7 +869,11 @@ document.addEventListener("submit", e => { if (e.target.id === "tate") { e.preve
 document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act],[data-open],[data-pub]"); if (!b) return;
   if (b.dataset.open) { const s = S.st[b.dataset.open]; return s && chat(s, "read"); }
-  if (b.dataset.pub) { pickPub = b.dataset.pub === "1"; document.querySelectorAll(".pick [data-pub]").forEach(x => x.setAttribute("aria-checked", String(x === b))); return; }
+  if (b.dataset.pub) {
+    pickPub = b.dataset.pub === "1"; document.querySelectorAll(".pick [data-pub]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+    const mb = document.querySelector('[data-act="mole"]'); if (mb) { mb.hidden = !pickPub; if (!pickPub && moleOn) { moleOn = false; mb.setAttribute("aria-pressed", "false"); mb.textContent = "もぐる"; updSend(); } }   // もぐるは公開のときだけ（非公開には並びがない）
+    return;
+  }
   const a = b.dataset.act;
   if (a === "recv") return recv();
   if (a === "start") {   // たてる：トップで書いたお題を持って、最初のひとことを書く画面へ（はじめは非公開）
@@ -898,7 +903,7 @@ document.addEventListener("click", async e => {
   if (a === "send") {
     const v = clean($("txt").value, MAX); if (!v || busy) return; busy = true;
     try {
-      if (mode === "new") { await startStrand(clean($("tp").value, TMAX) || "お題なし", v, pickPub); toast(pickPub ? "書きました。開いている人ならだれでも続けられます" : "書きました。次に開いている人へ渡ります"); return closeChat(); }
+      if (mode === "new") { await startStrand(clean($("tp").value, TMAX) || "お題なし", v, pickPub, pickPub && moleOn); toast(pickPub ? "書きました。開いている人ならだれでも続けられます" : "書きました。次に開いている人へ渡ります"); return closeChat(); }
       const s = view;
       if (mode === "recv" && s && s.lines.slice(-20).some(l => dupKey(l.text, l.at) === dupKey(v, now()))) return toast("直前の20行に同じ文があります。同じ文は続きとしてつながりません");
       if (mode === "recv" && s && S.st[s.id] === s && ready(s) && !done(s) && !lastMine(s) && s.lines.length === s.openN) { await writeLine(s.id, v, moleOn && s.pub); toast(done(s) ? LEN + "回つながって、できあがりました" : s.pub ? "書きました。開いている人ならだれでも続けられます" : "書きました。次に開いている人へ渡ります"); return closeChat(); }

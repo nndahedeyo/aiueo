@@ -58,6 +58,16 @@ function relay(ws) {
   await A.fill("#txt", "ふつうに書いた"); await A.click('[data-act="send"]'); await A.waitForFunction(() => document.getElementById("chat").hidden);
   check("ふつうに書くと、古い話が上がる（いちばん先になる）", await until(async () => (await deckTopics(C))[0] === "古い話", 15000), JSON.stringify(await deckTopics(C)));
   check("非公開の話には、モグラのボタンは出ない（並びがないため）", await (async () => { await startNew(B); const v = await B.isVisible('[data-act="mole"]'); await B.click('[data-act="close"]'); return !v; })());
+  if (process.env.P) {   // 最初のひとことにも「もぐる」（公開のときだけ）
+    await startNew(B);
+    const v0 = await B.isVisible('[data-act="mole"]');
+    await B.click('[data-pub="1"]'); const v1 = await B.isVisible('[data-act="mole"]');
+    await B.click('[data-pub="0"]'); const v2 = await B.isVisible('[data-act="mole"]');
+    check("お題をたてる画面では、公開を選んだときだけ「もぐる」が出る", !v0 && v1 && !v2, [v0, v1, v2].join(","));
+    await B.click('[data-pub="1"]'); await B.click('[data-act="mole"]');
+    await B.fill("#tp", "もぐってたてた話"); await B.fill("#txt", "そっと置く"); await B.click('[data-act="send"]'); await B.waitForFunction(() => document.getElementById("chat").hidden);
+    check("もぐってたてたお題は、ほかの人の並びで先頭に出ない（いちばん後ろ）", await until(async () => { const d = await deckTopics(C); return d.includes("もぐってたてた話") && d[d.length - 1] === "もぐってたてた話" && d[0] !== "もぐってたてた話"; }, 15000), JSON.stringify(await deckTopics(C)));
+  }
 
   // ---- 同じ文の連投 ----
   await openTopic(C, "古い話");
@@ -175,10 +185,10 @@ function relay(ws) {
 
   // ---- かくす ----
   const D = await device("D");
-  await until(async () => (await deckTopics(D)).length === 2);
+  await until(async () => (await deckTopics(D)).length >= 2);
   await goTopic(D, "新しい話");
   if (process.env.P) {   // テスト版：✕ かくす はお題の一番下。押すとぼかし、場所はそのまま。もう一度押すと見える
-    check("真ん中のお題の一番下に「✕ かくす」が重ねてある（お題ごとに並べない）", await D.isVisible('#card .kk2[data-act="hide"]') && (await D.$$('[data-act="hide"]')).length === 1 && /✕ かくす/.test(await D.textContent("#card .kk2")) && await D.evaluate(() => { const c = document.getElementById("card").getBoundingClientRect(), k = document.querySelector("#card .kk2").getBoundingClientRect(); return k.bottom <= c.bottom && c.bottom - k.bottom < 16; }));
+    check("真ん中のお題の一番下の右側に「✕ かくす」が重ねてある（お題ごとに並べない）", await D.isVisible('#card .kk2[data-act="hide"]') && (await D.$$('[data-act="hide"]')).length === 1 && /✕ かくす/.test(await D.textContent("#card .kk2")) && await D.evaluate(() => { const c = document.getElementById("card").getBoundingClientRect(), k = document.querySelector("#card .kk2").getBoundingClientRect(); return k.bottom <= c.bottom && c.bottom - k.bottom < 16 && c.right - k.right < 20 && k.left > c.left + c.width / 2; }));
     const n0 = (await deckTopics(D)).length;
     await D.click('[data-act="hide"]');
     check("押すと「✕ かくし中」になり、お題と中身がぼける（場所はそのまま、並びの数も同じ）", await until(async () => /かくし中/.test(await D.textContent("#card .kk2")) && await D.evaluate(() => document.getElementById("card").classList.contains("hid") && getComputedStyle(document.querySelector("#card .hd")).filter.includes("blur"))) && (await deckTopics(D)).length === n0);
