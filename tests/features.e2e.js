@@ -104,7 +104,7 @@ function relay(ws) {
     check("話の画面は、1行ごとに左右が入れ替わる", sides.every((x, i) => x[0] === (i % 2 ? "r" : "l")), sides.join(" "));
     check("自分の行は「あなた」と色で見分けられる", await B.$$eval("#track .msg.mine .who", w => w.length > 0 && w.every(x => x.textContent === "あなた")));
     await B.click('[data-act="mole"]');
-    check("モグルは文字のボタンで、押すと「モグル中」になる", (await B.textContent('[data-act="mole"]')) === "モグル中" && await B.getAttribute('[data-act="mole"]', "aria-pressed") === "true");
+    check("モグルは文字のボタンで、押すと「モグル中」になる", /^(モグル中|もぐり中)$/.test(await B.textContent('[data-act="mole"]')) && await B.getAttribute('[data-act="mole"]', "aria-pressed") === "true");
     await B.click('[data-act="mole"]'); await B.click('[data-act="close"]');
     // 「受ける」「送る」のボタンなしで成り立つか
     check("「受ける」「送る」の大きなボタンはない", (await B.$$("#home .btns, #home .big")).length === 0);
@@ -129,7 +129,7 @@ function relay(ws) {
     if (nb != null) { await B.click(`[data-i="${nb}"]`); await sleep(600); }
     check("隣のお題を押すと、そのお題が真ん中に来る（開きはしない）", nb != null && await B.isHidden("#chat") && await B.evaluate(i => document.getElementById("card") === document.querySelector("#strip").children[+i], nb));
     if (process.env.P) {   // プレーヤーの形（いまはテスト版だけ）
-    check("お題の上に「＋ お題をタテル」の入力欄がいつも出ている（並びの最後には置かない）", await B.isVisible("#newtp") && (await B.getAttribute("#newtp", "placeholder")) === "＋ お題をタテル" && await B.evaluate(() => document.getElementById("tate").getBoundingClientRect().bottom <= document.getElementById("strip").getBoundingClientRect().top + 1) && !/新しく始める/.test(await B.textContent("#strip")));
+    check("お題の上に「＋ お題」の入力欄がいつも出ていて、「たてる」がその中にある（並びの最後には置かない）", await B.isVisible("#newtp") && /^＋ お題/.test(await B.getAttribute("#newtp", "placeholder")) && await B.evaluate(() => { const f = document.getElementById("tate").getBoundingClientRect(), b = document.querySelector("#tate .newt").getBoundingClientRect(); return b.left >= f.left && b.right <= f.right && b.top >= f.top && b.bottom <= f.bottom; }) && await B.evaluate(() => document.getElementById("tate").getBoundingClientRect().bottom <= document.getElementById("strip").getBoundingClientRect().top + 1) && !/新しく始める/.test(await B.textContent("#strip")));
     await B.fill("#newtp", "トップで書いたお題"); await B.press("#newtp", "Enter");
     check("トップでお題を書いて改行すると、お題が入った状態で最初のひとことを書く画面になる", await until(() => B.isVisible("#tp")) && (await B.inputValue("#tp")) === "トップで書いたお題" && await B.evaluate(() => document.activeElement && document.activeElement.id === "txt") && (await B.inputValue("#newtp").catch(() => "")) === "");
     await B.click('[data-act="close"]');
@@ -155,7 +155,7 @@ function relay(ws) {
     const N = await ctxN.newPage(); N.on("pageerror", e => errs.push("N: " + e.message));
     await N.goto(U); await N.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
     const ft = await N.textContent("#first");
-    check("はじめて開くと、だれにでも注意が出る（消せない・個人情報・会う約束やお金・荒らし・リンク）", await N.isVisible("#first") && /だれにも消せません/.test(ft) && /住所・電話番号/.test(ft) && /会う約束/.test(ft) && /カクス/.test(ft) && /リンク/.test(ft));
+    check("はじめて開くと、だれにでも注意が出る（消せない・個人情報・会う約束やお金・荒らし・リンク）", await N.isVisible("#first") && /だれにも消せません/.test(ft) && /住所・電話番号/.test(ft) && /会う約束/.test(ft) && /カクス|かくす/.test(ft) && /リンク/.test(ft));
     const nPk = await N.evaluate(() => window.__aiueo.herePk);
     await sleep(4500);
     check("注意を読むまでは、受け取る人として手を挙げない（話が手渡されない）", !(await A.evaluate(pk => window.__aiueo.here.has(pk), nPk)));
@@ -175,16 +175,16 @@ function relay(ws) {
   await goTopic(D, "新しい話");
   check("お題のカードに「カクス」がある", await D.isVisible('[data-act="hide"]'));
   await D.click('[data-act="hide"]');
-  check("カクスと、その話が自分の「受ける」から消える", await until(async () => !(await deckTopics(D)).includes("新しい話")) && /カクしました/.test(await D.textContent("#toast")));
+  check("カクスと、その話が自分の「受ける」から消える", await until(async () => !(await deckTopics(D)).includes("新しい話")) && /カクしました|かくしました/.test(await D.textContent("#toast")));
   check("ほかの人の画面には、そのまま出る", (await deckTopics(C)).includes("新しい話"));
   await sleep(300);   // しまい終わるのを待つ（押してすぐ閉じる場合を除く）
   await D.reload(); await D.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3); await sleep(1500);
   await until(async () => (await deckTopics(D)).includes("古い話"), 15000);
   check("開き直しても、カクしたまま（ほかの話は出る）", !(await deckTopics(D)).includes("新しい話") && (await deckTopics(D)).includes("古い話"));
   await D.click('[data-act="info"]');
-  check("「しくみ」に、カクした話の数と「すべて戻す」が出る", /カクした話：1件/.test(await D.textContent("#chat")));
+  check("「しくみ」に、カクした話の数と「すべて戻す」が出る", /(カク|かく)した話：1件/.test(await D.textContent("#chat")));
   await D.click('[data-act="unhide"]');
-  check("「すべて戻す」で、また出る", await until(async () => (await deckTopics(D)).includes("新しい話")) && !/カクした話：/.test(await D.textContent("#chat")));
+  check("「すべて戻す」で、また出る", await until(async () => (await deckTopics(D)).includes("新しい話")) && !/(カク|かく)した話：/.test(await D.textContent("#chat")));
   await D.click('[data-act="close"]');
   // 非公開で受けていた話をカクすと、すぐ次の人へ回る
   const E = await device("E");

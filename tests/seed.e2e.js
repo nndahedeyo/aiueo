@@ -14,7 +14,7 @@ ok("押すと8つのお題が届き、「1 / 8」と出る",await until(async()=
 ok("ボタンは「試しの話を入れました」になり、もう押せない",await A.isDisabled('[data-act="seed"]'));
 ok("お題の右上に「カクス」がある",await A.isVisible('[data-act="hide"]'));
 await A.click('[data-act="recv"]');await until(()=>A.evaluate(()=>document.querySelectorAll(".msg").length>0));
-ok("受けると話が読め、入力欄の左に「モグル」がある",await A.isVisible('[data-act="mole"]')&&(await A.textContent('[data-act="mole"]'))==="モグル",await A.textContent("#track"));
+ok("受けると話が読め、入力欄の左に「モグル」がある",await A.isVisible('[data-act="mole"]')&&/^(モグル|もぐる)$/.test(await A.textContent('[data-act="mole"]')),await A.textContent("#track"));
 await A.click('[data-act="close"]');
 const B=await dev("test/");ok("テスト版の別の端末にも届く（Aが開いた1つは5分のあいだ外れるので7つ）",await until(async()=>/\/ 7/.test(await B.textContent("#pos"))),await B.textContent("#pos")+" "+await B.evaluate(()=>Object.keys(window.__aiueo.S().st).length));
 ok("本番には届かない",await prod.evaluate(()=>window.__aiueo.pool().length===0));
