@@ -98,7 +98,7 @@ function cut() { down = true; for (const r of relay.all) { for (const s of r.min
   check("同じ人が続けて書いた行はない", await A.evaluate(() => { const s = Object.values(window.__aiueo.S().st).find(s => s.topic === "テストの話"); return s.lines.every((l, i) => !i || l.pk !== s.lines[i - 1].pk); }));
   await A.click(".list .row");
   check("完成した話を開くと、10の吹き出しと「できあがりました」", (await A.$$("#track .msg")).length === 10 && /できあがりました/.test(await A.textContent("#chat")));
-  check("自分の行は右側（自分の色）に出る", (await A.$$("#track .msg.mine")).length >= 3);
+  check("自分の行は、自分の色（「あなた」）で出る", await A.evaluate(() => { const s = Object.values(window.__aiueo.S().st).find(s => s.topic === "テストの話"); const mine = document.querySelectorAll("#track .msg.mine").length; const mineN = s.lines.filter(l => [...document.querySelectorAll("#track .msg.mine .bb")].some(b => b.dataset.id === l.id)).length; return mine >= 1 && mine === mineN && [...document.querySelectorAll("#track .msg.mine .who")].every(w => w.textContent === "あなた"); }));
   await A.click('[data-act="close"]');
 
   // 3. 前に関わった人のだれからでも渡し直せる：最後に書いた人も、受けた人もいなくなったとき

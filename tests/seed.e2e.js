@@ -16,7 +16,7 @@ ok("操作欄に「かくす」がある",await A.isVisible('[data-act="hide"]')
 await A.click('[data-act="recv"]');await until(()=>A.evaluate(()=>document.querySelectorAll(".msg").length>0));
 ok("受けると話が読め、入力欄の左に「モグル」がある",await A.isVisible('[data-act="mole"]')&&/^(モグル|もぐる)$/.test(await A.textContent('[data-act="mole"]')),await A.textContent("#track"));
 await A.click('[data-act="close"]');
-const B=await dev("test/");ok("テスト版の別の端末にも届く（Aが開いた1つは5分のあいだ外れるので7つ）",await until(async()=>/\/ 7/.test(await B.textContent("#pos"))),await B.textContent("#pos")+" "+await B.evaluate(()=>Object.keys(window.__aiueo.S().st).length));
+const B=await dev("test/");ok("テスト版の別の端末にも届く（Aが開いて書かずに戻った話も、すぐ並びに戻るので8つ）",await until(async()=>/\/ 8/.test(await B.textContent("#pos"))),await B.textContent("#pos")+" "+await B.evaluate(()=>Object.keys(window.__aiueo.S().st).length));
 ok("本番には届かない",await prod.evaluate(()=>window.__aiueo.pool().length===0));
 ok("中継に送った記録は、テスト版の目印だけ",store.filter(e=>e.kind===4140).every(e=>e.tags.some(t=>t[0]==="t"&&t[1]==="aiueo-test-pub")),store.filter(e=>e.kind===4140).length+"件");
 ok("本物の中継へは0本",real===0);ok("画面のエラーなし",errs.length===0,errs.join(" / "));
