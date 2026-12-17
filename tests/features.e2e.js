@@ -9,12 +9,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function startNew(p) { await p.evaluate(() => window.__aiueo.toNew && window.__aiueo.toNew()); await p.click('[data-act="start"]'); }   // テスト版は「新しく始める」がお題の並びのいちばん最後
 async function until(fn, ms = 15000) { const t = Date.now(); while (Date.now() - t < ms) { try { if (await fn()) return true; } catch (e) {} await sleep(200); } return false; }
 
-const store = [], subs = new Set(); let realSockets = 0;
+const store = [], subs = new Set(), wire = []; let realSockets = 0;
 const match = (f, e) => (!f.kinds || f.kinds.includes(e.kind)) && (!f.since || e.created_at >= f.since) && (f.until == null || e.created_at <= f.until) &&
   Object.keys(f).filter(k => k[0] === "#").every(k => (e.tags || []).some(t => t[0] === k.slice(1) && f[k].includes(t[1])));
 function relay(ws) {
   if (!/^wss:\/\/(relay\.damus\.io|nos\.lol|relay\.primal\.net)\/?$/.test(ws.url())) realSockets++;
-  ws.onMessage(m => { const d = JSON.parse(m);
+  ws.onMessage(m => { wire.push(String(m)); const d = JSON.parse(m);
     if (d[0] === "REQ") { for (const s of [...subs]) if (s.ws === ws && s.id === d[1]) subs.delete(s);
       for (const f of d.slice(2)) { for (const e of store.filter(e => match(f, e)).sort((a, b) => b.created_at - a.created_at).slice(0, Math.min(f.limit || 500, 500))) ws.send(JSON.stringify(["EVENT", d[1], e])); subs.add({ws, id: d[1], f}); }
       ws.send(JSON.stringify(["EOSE", d[1]])); }
@@ -144,6 +144,18 @@ function relay(ws) {
     check("隣のお題を押すと、そのお題が真ん中に来る（開きはしない）", nb != null && await B.isHidden("#chat") && await B.evaluate(i => document.getElementById("card") === document.querySelector("#strip").children[+i], nb));
     if (NEW) {   // プレーヤーの形（いまはテスト版だけ）
     check("お題の上に「＋ お題」の入力欄がいつも出ていて、「たてる」がその中にある（並びの最後には置かない）", await B.isVisible("#newtp") && /^＋ お題/.test(await B.getAttribute("#newtp", "placeholder")) && await B.evaluate(() => { const f = document.getElementById("tate").getBoundingClientRect(), b = document.querySelector("#tate .newt").getBoundingClientRect(); return b.left >= f.left && b.right <= f.right && b.top >= f.top && b.bottom <= f.bottom; }) && await B.evaluate(() => document.getElementById("tate").getBoundingClientRect().bottom <= document.getElementById("strip").getBoundingClientRect().top + 1) && !/新しく始める/.test(await B.textContent("#strip")));
+    // さがす：「＋ お題（さがす・たてる）」に書くと、その言葉を含むお題だけが並ぶ
+    check("入力欄の薄い字は「＋ お題（さがす・たてる）」", (await B.getAttribute("#newtp", "placeholder")) === "＋ お題（さがす・たてる）");
+    const tts = () => B.evaluate(() => [...document.querySelectorAll("#strip .tile .tt")].map(x => x.textContent));
+    const all = await tts(), pick = all.find(t => t.length >= 3 && all.filter(u => u.includes(t.slice(0, 3))).length < all.length);
+    await B.fill("#newtp", pick.slice(0, 3)); await sleep(500);
+    const got = await tts();
+    check("書いた言葉を含むお題だけが並ぶ", got.length >= 1 && got.length < all.length && got.every(t => t.includes(pick.slice(0, 3))), all.length + "→" + got.length);
+    await B.fill("#newtp", "ｚｚｚ　ない言葉"); await sleep(500);
+    check("見つからないときは、そう出て「たてる」で始められると伝える", /見つかりません/.test(await B.textContent("#card")));
+    await B.fill("#newtp", ""); await sleep(500);
+    check("消すと、元の並びに戻る", (await tts()).length === all.length);
+    check("さがした言葉は中継へ送らない", !wire.some(m => m.includes("ない言葉") || m.includes("ｚｚｚ")));
     await B.fill("#newtp", "トップで書いたお題"); await B.press("#newtp", "Enter");
     check("トップでお題を書いて改行すると、お題が入った状態で最初のひとことを書く画面になる", await until(() => B.isVisible("#tp")) && (await B.inputValue("#tp")) === "トップで書いたお題" && await B.evaluate(() => document.activeElement && document.activeElement.id === "txt") && (await B.inputValue("#newtp").catch(() => "")) === "");
     await B.click('[data-act="close"]');
