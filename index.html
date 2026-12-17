@@ -548,7 +548,7 @@ const lastAt = s => s.lines.length ? s.lines[s.lines.length - 1].at : 0;
 const ready = s => !s.orphan || s.syncAt >= s.clAt;   // 決まりに合わずつながらなかった行（同じ文など）は、抜けとみなさない
 const cnt = s => ready(s) ? s.lines.length : Math.max(s.lines.length, s.cl ? s.cl.n : 0);
 // 次の人が書いているところか（受けた印があり、時間がたっていない）
-function holder(s) { const n = cnt(s), m = s.marks.filter(m => m.n === n).pop(); return m && m.t === "took" && now() - m.at < (s.pub ? PTURN : TURN) ? m : null; }
+function holder(s) { const n = cnt(s), ms = s.marks.filter(m => m.n === n), m = ms[ms.length - 1]; return m && m.t === "took" && now() - m.at < (s.pub ? PTURN : TURN) && !ms.some(x => x.t === "pass" && x.here === m.here && x.at >= m.at) ? m : null; }   // 同じ秒に返した印が先に届いても、返したとみなす
 // 受ける束：
 //  非公開：手渡されて、読み込みが済み、そのあと話が進んでいないもの
 //  公開：最後に書いたのが自分でなく、だれかが開いて書いているところ（5分）でなければ、だれでも
@@ -866,7 +866,10 @@ function info() {
     </div></div>`;
   $("chat").hidden = false;
 }
-function closeChat() { $("chat").hidden = true; mode = view = null; subStrands(); home(); }
+// 公開の話を開いたまま書かずに戻ったら、すぐほかの人の並びに返す（開いただけで5分間みんなから消えないように）
+function release() { const s = view; if (!s || mode !== "recv" || !s.pub) return; const h = holder(s); if (h && h.here === herePk && h.n === s.lines.length) mark(s.id, "pass", s.lines.length); }
+addEventListener("pagehide", release);
+function closeChat() { release(); $("chat").hidden = true; mode = view = null; subStrands(); home(); }
 const drafting = () => { const t = $("txt"), p = $("tp"); return !!((t && t.value.trim()) || (p && p.value.trim())); };
 function recv() { syncDeck(); if (!deck[at]) return paintCard(); chat(deck[at], "recv"); }
 // お題を送る：すばやく続けて押したら、動きを省いてすぐ次へ

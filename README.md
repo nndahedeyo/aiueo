@@ -89,6 +89,7 @@ node tests/e2e.js        # まねの中継で、3〜5台の端末を動かす（
 node tests/tabs.e2e.js   # 同じ端末で2つの画面を開いても、書いた話が消えない（OLD=前の版のファイル で、保存場所の移し替えも）
 node tests/features.e2e.js  # 同じ文の連投・もぐる・かくす・見えない文字・左右交互・ボタンなし・はじめての注意・時刻と日付・さがす
 node tests/vote.e2e.js   # 過半数で見えなくなる決まり（書き込みの長押し・お題の ✕ かくす・票の取り消し・動きのないお題）
+node tests/release.e2e.js   # 公開の話を開いて書かずに戻ったら、すぐほかの人の並びに戻る
 node tests/crowd.e2e.js   # 300人ほどが同時に開いているとき（覚えておく量が増え続けない・画面がすぐ動く）
 node tests/preview.e2e.js   # お題の枠の中で書き込みが流れる・長押しで続けて送る（テスト版）
 node tests/seed.e2e.js   # テスト版の「試しの話を入れる」
