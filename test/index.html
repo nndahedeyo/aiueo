@@ -107,10 +107,16 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
 .send{width:40px;height:40px;border-radius:50%;border:0;background:var(--up);color:#fff;font-size:20px;cursor:pointer;flex-shrink:0;transition:transform .15s cubic-bezier(.3,1.6,.5,1)}
 .send:disabled{background:var(--line);color:var(--sub);cursor:default}.send:not(:disabled):active{transform:scale(.88)}
 .cnt{font-size:10px;color:var(--sub);text-align:right;padding:0 max(18px,env(safe-area-inset-right,0px)) 0 0;background:var(--bar)}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px;max-width:420px;margin:-6px auto 16px}
-.pick button{border:1.5px solid var(--line);background:var(--card);border-radius:16px;padding:8px 10px;cursor:pointer;font-family:var(--maru);font-weight:700;font-size:14px;display:flex;flex-direction:column;gap:2px;text-align:left}
-.pick button small{font-family:var(--sans);font-weight:400;font-size:11px;color:var(--sub);line-height:1.45}
-.pick button[aria-checked="true"]{border-color:var(--up)}
+.nwh{color:var(--sub);font-size:12.5px;text-align:center;margin:28vh auto 0;max-width:260px;line-height:1.7}   /* 新しく始める画面：入力はすべて下にまとめる */
+.nw{padding:8px max(10px,env(safe-area-inset-right,0px)) 0 max(10px,env(safe-area-inset-left,0px));background:var(--bar);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line)}
+.ntp{width:100%;box-sizing:border-box;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);outline:none;color:var(--ink);font-family:var(--maru);font-weight:700;font-size:16px;padding:8px 13px}
+.ntp:focus{border-color:var(--up)}.ntp::placeholder{color:var(--sub);font-weight:500}
+.nwr{display:flex;align-items:center;gap:10px;margin-top:7px;min-width:0}
+.nwr small{font-size:11px;color:var(--sub);line-height:1.35;min-width:0}
+.seg{display:flex;flex-shrink:0;background:var(--bg);border:1.5px solid var(--line);border-radius:99px;padding:2px}
+.seg button{border:0;background:none;border-radius:99px;padding:4px 12px;font-family:var(--maru);font-weight:700;font-size:12.5px;color:var(--sub);cursor:pointer;transition:background .15s,color .15s}
+.seg button[aria-checked="true"]{background:var(--down);color:#fff}
+.nw ~ .in{border-top:0}
 .topic{position:relative}
 .strip{position:relative;display:flex;gap:10px;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x proximity;scrollbar-width:none;padding:4px 0 6px}
 .strip::-webkit-scrollbar{display:none}
@@ -801,6 +807,7 @@ function syncDeck() {   // 並びは「動きがあった順」の1つだけ（�
 }
 
 let pickPub = false;   // 新しく始めるとき：はじめは非公開
+const PUBH = ["関わった人だけが読める・届くのが遅め", "だれでも読めて、すぐ続けられる"];
 let moleOn = false;   // もぐる：書いた行でお題の並びを上げない（話を開くたびに、はじめは上げる）
 function chat(s, m) {
   mode = m; view = s; moleOn = false;
@@ -808,10 +815,11 @@ function chat(s, m) {
   $("chat").innerHTML = `
     <button class="back" data-act="close" aria-label="トップへ戻る">←</button>
     <div class="body" id="body"><div class="track" id="track">
-      ${m === "new" ? `<div class="topic"><small>お題（なくてもよい）</small><div><input id="tp" class="tp" maxlength="${TMAX}" placeholder="${esc(rnd(TOPICS))}"></div></div>
-      <div class="pick" role="radiogroup"><button role="radio" data-pub="0" aria-checked="${!pickPub}">非公開<small>関わった人だけが読める。届くのに時間がかかることがある</small></button><button role="radio" data-pub="1" aria-checked="${pickPub}">公開<small>だれでも読めて、開いている人がすぐ続けられる</small></button></div>` : ""}
+      ${m === "new" ? `<div class="nwh">お題と最初のひとことを書いて、<br>送ると始まります</div>` : ""}
     </div></div>
     <button class="jump" id="jump" data-act="jump" aria-label="いちばん新しいところへ" hidden>↓</button>
+    ${m === "new" ? `<div class="nw"><input id="tp" class="ntp" maxlength="${TMAX}" placeholder="お題（例：${esc(rnd(TOPICS))}）" aria-label="お題（なくてもよい）">
+      <div class="nwr"><div class="seg" role="radiogroup" aria-label="だれが読めるか"><button role="radio" data-pub="0" aria-checked="${!pickPub}">非公開</button><button role="radio" data-pub="1" aria-checked="${pickPub}">公開</button></div><small id="pubh">${PUBH[+pickPub]}</small></div></div>` : ""}
     ${write ? `<div class="cnt" id="cnt">0/${MAX}</div><div class="in">${(m === "recv" && s && s.pub) || m === "new" ? `<button class="mole"${m === "new" && !pickPub ? " hidden" : ""} data-act="mole" aria-pressed="false" title="押してから書くと、お題の並びを上げません">もぐる</button>` : ""}<textarea id="txt" rows="1" maxlength="${MAX}" placeholder="${m === "new" ? "最初のひとことを書く" : "続きを書いて、次の人へ"}"></textarea><button class="send" data-act="send" disabled aria-label="送る">↑</button></div>` : ""}`;
   $("chat").hidden = false;
   const t = $("txt"), b = $("body");
@@ -941,7 +949,7 @@ document.addEventListener("click", async e => {
   const b = e.target.closest("[data-act],[data-open],[data-pub]"); if (!b) return;
   if (b.dataset.open) { const s = S.st[b.dataset.open]; return s && chat(s, "read"); }
   if (b.dataset.pub) {
-    pickPub = b.dataset.pub === "1"; document.querySelectorAll(".pick [data-pub]").forEach(x => x.setAttribute("aria-checked", String(x === b)));
+    pickPub = b.dataset.pub === "1"; document.querySelectorAll(".seg [data-pub]").forEach(x => x.setAttribute("aria-checked", String(x === b))); $("pubh").textContent = PUBH[+pickPub];
     const mb = document.querySelector('[data-act="mole"]'); if (mb) { mb.hidden = !pickPub; if (!pickPub && moleOn) { moleOn = false; mb.setAttribute("aria-pressed", "false"); mb.textContent = "もぐる"; updSend(); } }   // もぐるは公開のときだけ（非公開には並びがない）
     return;
   }
