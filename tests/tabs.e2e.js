@@ -59,7 +59,9 @@ function relay(ws) {
     await v.goto(U + "prev.html"); await v.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
     if (await v.isVisible("#first")) await v.click('[data-act="first"]');
     await v.click('[data-act="start"]'); await v.fill("#tp", "ひとつ前の版の話"); await v.fill("#txt", "前の版で書いた"); await v.click('[data-act="send"]'); await sleep(1500);
-    await v.evaluate(() => { const S = window.__aiueo.S(); S.seen = 1700000000000; S.hide = ["ab".repeat(16)]; window.__aiueo.saveNow(); });   // 注意を新しくする前に読んだことにする
+    await v.evaluate(async () => { const S = window.__aiueo.S(); S.hide = ["ab".repeat(16)]; await window.__aiueo.saveNow(); await new Promise(r => setTimeout(r, 300));
+      const db = await new Promise(ok => { const o = indexedDB.open("aiueo", 1); o.onsuccess = () => ok(o.result); });   // 注意を新しくする前に読んだことにする（保存されている読んだ時刻を古くする）
+      await new Promise(ok => { const kv = db.transaction("kv", "readwrite").objectStore("kv"), g = kv.get("meta"); g.onsuccess = () => { const m = g.result || {}; m.seen = 1700000000000; kv.put(m, "meta").onsuccess = ok; }; }); db.close(); });
     await v.goto(U); await v.waitForFunction(() => window.__aiueo && window.__aiueo.net.up === 3);
     const nt = f => (fs.readFileSync(f, "utf8").match(/const NOTICE = (\d+)/) || [])[1];
     const renew = nt(process.env.PREV) !== nt(path.join(ROOT, "index.html"));   // 注意の中身を新しくしたときだけ、前に読んだ人にももう一度出す

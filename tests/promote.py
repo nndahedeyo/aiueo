@@ -8,7 +8,6 @@ rep('<title>あいうえおチャット（テスト版）</title>', '<title>あ�
 rep('<script src="../sig.js"></script>', '<script src="sig.js"></script>')
 rep('const OLD = "aiueo-test.v2";   // テスト版：本番の前の保存場所には触れない', 'const OLD = "aiueo.v2";')
 s = re.sub(r'const DUP2 = \d+;', re.search(r'const DUP2 = \d+;', prod).group(0), s)
-s = re.sub(r'const NOTICE = \d+;', re.search(r'const NOTICE = \d+;', prod).group(0), s)
 rep('indexedDB.open("aiueo-test", 1)', 'indexedDB.open("aiueo", 1)')
 rep('new BroadcastChannel("aiueo-test")', 'new BroadcastChannel("aiueo")')
 rep('const PUB = "aiueo-test-pub";   // テスト版：本番とは別の目印（話が混ざらない）', 'const PUB = "aiueo-pub";')
