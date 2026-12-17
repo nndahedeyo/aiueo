@@ -149,7 +149,8 @@ h2{font-size:12px;color:var(--sub);font-weight:500;margin:0 0 8px 4px;letter-spa
       <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題は「✕ かくす」、書き込みは長押しで、自分の画面ではぼかせます。</li>
       <li><b>書かれたリンクは押せない形で出します。</b>知らないアドレスを写して開くのは避けてください。</li>
       <li>非公開の話は、関わった人だけが読めますが、届くまで時間がかかることがあります。中継には、つないだ端末のネットの住所（IP）が見えます。</li>
-      <li>困ったとき・権利を侵害されたときの連絡先：<a href="https://github.com/nndahedeyo/aiueo/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues</a>（github.com/nndahedeyo/aiueo/issues）</li>
+      <li><b>違法な書き込みや、人を傷つける使い方が目立つようになったときは、このアプリの公開をやめることがあります。そのときも、書いたものは中継に残ります。</b></li>
+      <li>知らせたいことは <a href="https://github.com/nndahedeyo/aiueo/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues</a> へ（個別の返事はしません。知らせとして受け取ります）。</li>
   </ul>
   <button class="big up firstok" data-act="first">わかりました</button>
   <p class="fsub">この説明は「しくみ」からいつでも読めます。</p>
@@ -207,7 +208,7 @@ const S = {k: null, st: {}, out: [], hide: {}, seen: 0};   // hide：{話の番�
 let db = null;
 // 同じ文かどうか：この日時より後の行は、全角半角・空白・記号・伸ばし棒の違いをならして比べる（記号だけの行は記号も比べる）。
 // それより前の行は、前の決まり（空白だけ除く）のまま。決まりを変えても、前からある話のつながりが変わらないように
-const NOTICE = 1797432339000;   // はじめの注意を新しくした日（18歳未満・決まりで見えなくなる・連絡先）。これより前に読んだ人にも、もう一度出す
+const NOTICE = 1797471126000;   // はじめの注意を新しくした日（18歳未満・決まりで見えなくなる・連絡先）。これより前に読んだ人にも、もう一度出す
 const DUP2 = 1797382970;
 const dupKey = (t, at) => { const a = String(t).replace(/\s+/g, ""); if (at < DUP2) return a; const b = a.normalize("NFKC").replace(STRIP, "").replace(/[\p{P}\p{S}ー〜～]+/gu, "").toLowerCase(); return b || a.normalize("NFKC"); };
 function norm(x, id) {                             // しまった形 → 使う形
@@ -868,7 +869,8 @@ function info() {
       <li><b>公開の話は、だれでも読めて、だれでも書けます。</b>いやな書き込みに出会うことがあります。お題は「✕ かくす」、書き込みは長押しで、自分の画面ではぼかせます。</li>
       <li><b>書かれたリンクは押せない形で出します。</b>知らないアドレスを写して開くのは避けてください。</li>
       <li>非公開の話は、関わった人だけが読めますが、届くまで時間がかかることがあります。中継には、つないだ端末のネットの住所（IP）が見えます。</li>
-      <li>困ったとき・権利を侵害されたときの連絡先：<a href="https://github.com/nndahedeyo/aiueo/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues</a>（github.com/nndahedeyo/aiueo/issues）</li>
+      <li><b>違法な書き込みや、人を傷つける使い方が目立つようになったときは、このアプリの公開をやめることがあります。そのときも、書いたものは中継に残ります。</b></li>
+      <li>知らせたいことは <a href="https://github.com/nndahedeyo/aiueo/issues" target="_blank" rel="noopener noreferrer">GitHub の Issues</a> へ（個別の返事はしません。知らせとして受け取ります）。</li>
       </ul>
       <h3>だれにも消せません。決まりで見えなくなります</h3>
       <p>書いたものは、話を作った人にも、このアプリにも消せません。中継に残ります。そのかわり、運営や係の人を置かず、次の決まりで、このアプリでは自動に見えなくなります。どの端末も同じ決まりで数えます。</p>
