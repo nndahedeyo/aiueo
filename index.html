@@ -638,7 +638,7 @@ function home() {   // はじめに枠を作り、あとは変わったところ
   if (!$("cardbox")) $("home").innerHTML = `
     <div class="top"><h1 class="logo"><span>あ</span><span>い</span><span>う</span><span>え</span><span>お</span>チャット</h1><button class="how" data-act="info"><span class="net ${net.up ? "on" : ""}"></span>しくみ</button></div>
     <p class="lead">届いたお題を押して続きを書き、次の人へ。${LEN}回つながると、ひとつの話ができあがります。</p>
-    <form class="tate" id="tate" autocomplete="off"><input id="newtp" maxlength="${TMAX}" placeholder="＋ お題" aria-label="お題（${TMAX}字まで）"><button class="newt" data-act="start">たてる</button></form>
+    <form class="tate" id="tate" autocomplete="off"><input id="newtp" maxlength="${TMAX}" placeholder="＋ お題（さがす・たてる）" aria-label="お題をさがす・たてる（${TMAX}字まで）"><button class="newt" data-act="start">たてる</button></form>
     <div class="deckrow"><div id="cardbox"></div></div>
     <div class="ctl" id="seekrow"><button class="cb" data-act="prev" aria-label="戻す">‹</button><input id="seek" type="range" min="0" max="1" value="0" step="any" aria-label="お題を選ぶ"><button class="cb" data-act="next" aria-label="飛ばす">›</button><button class="kk3" data-act="hide" aria-pressed="false">✕ かくす</button><span class="vh" id="pos" aria-live="polite"></span></div>
     <h2>かかわった話</h2>
@@ -655,7 +655,7 @@ let stripKey = "", target = null, glideT = 0, glideF = 0, curI = -1;
 const swipe = {on: false};   // 滑っているあいだは、描き直しを待つ（流れを止めない）
 function tileHTML(i) {
   const s = deck[i], c = i === at;
-  if (!s) return `<div class="topic tile none cur" id="card"><small>お題</small><div class="tt">いまは届いていません</div></div>`;   // お題がないときだけ
+  if (!s) return `<div class="topic tile none cur" id="card"><small>お題</small><div class="tt">${Q ? "見つかりません。「たてる」で始められます" : "いまは届いていません"}</div></div>`;   // お題がないときだけ
   const h = hidden(s);
   const a = !c ? `data-act="goto" data-i="${i}"` : h ? `id="card"` : `id="card" data-act="recv" role="button" tabindex="0" aria-label="「${esc(s.topic || "")}」を開いて続きを書く"`;
   // 真ん中のお題は、そのお題の中で話の行が流れる。かくし中はぼかして、場所はそのまま（「✕ かくす」は操作欄の右端）
@@ -767,8 +767,11 @@ document.addEventListener("pointerdown", e => { if (e.target.closest("#pvin")) p
 document.addEventListener("wheel", e => { if (e.target.closest && e.target.closest("#pvin")) pvStop = true; }, {passive: true});
 document.addEventListener("touchstart", e => { if (e.target.closest && e.target.closest("#pvin")) pvStop = true; }, {passive: true});
 function go(i, smooth) { i = Math.max(0, Math.min(Math.max(deck.length - 1, 0), i)); target = i; at = i; markCur(); updCtl(); centerOn(i, smooth); }
+// さがす：上の「＋ お題」に書いた言葉を含むお題だけを並べる。さがすのは届いているお題の中だけで、言葉はどこにも送らない
+let Q = "";
+const qn = t => String(t || "").normalize("NFKC").toLowerCase().replace(/\s+/g, "");
 function syncDeck() {   // 並びは「動きがあった順」の1つだけ（全員に同じ）。もぐるで書かれた行は数えない
-  const p = pool(), cur = deck[at], key = s => s.bump || 0;
+  const p = Q ? pool().filter(s => qn(s.topic).includes(Q)) : pool(), cur = deck[at], key = s => s.bump || 0;
   deck = p.sort((a, b) => !!a.pub - !!b.pub || key(b) - key(a)).slice(0, 300);   // いま見ているお題は、並びが変わっても同じものを見続ける
   at = cur && deck.includes(cur) ? deck.indexOf(cur) : Math.min(at, Math.max(deck.length - 1, 0));
 }
@@ -897,7 +900,9 @@ document.addEventListener("contextmenu", e => { if (e.target.closest(".cb")) e.p
 function flip(d) { go((target != null ? target : at) + d, true); }   // ←→・ボタン：すばやく続けて押しても、押した数だけ進む
 // つまみ：動かしたところのお題がすぐ出る
 // つまみ：動かしているあいだは、お題も指に合わせて連続して流れる。離すと、いちばん近いお題が真ん中に寄る
+let qT = 0;
 document.addEventListener("input", e => {
+  if (e.target.id === "newtp") { clearTimeout(qT); qT = setTimeout(() => { const q = qn(e.target.value); if (q === Q) return; Q = q; at = 0; home(); }, 150); return; }   // 書くたびに、並びをしぼる
   if (e.target.id !== "seek" || !$("strip")) return;
   if (!seeking) { seeking = true; $("strip").style.scrollSnapType = "none"; }   // 動かしているあいだは、途中で吸い寄せない
   target = null; scrollToFrac(+e.target.value);
@@ -925,6 +930,7 @@ document.addEventListener("click", async e => {
   if (a === "start") {   // たてる：トップで書いたお題を持って、最初のひとことを書く画面へ（はじめは非公開）
     e.preventDefault(); const tp = clean(($("newtp") || {}).value, TMAX);
     pickPub = false; chat(null, "new");
+    if (Q) { Q = ""; at = 0; }   // たてたら、さがすのをやめて元の並びに戻す
     if (tp) { $("tp").value = tp; $("newtp").value = ""; $("txt").focus(); }
     return;
   }
